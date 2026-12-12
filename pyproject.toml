@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boleto-checa"
+version = "1.0.0"
+description = "Confira linha digitável de boleto, guia de IPVA/IPTU e Pix copia e cola antes de pagar — dígitos verificadores, CRC e recebedor em linguagem simples."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+authors = [{ name = "Manoel Victor Duarte", email = "victorduarterabelo@gmail.com" }]
+keywords = ["boleto", "pix", "ipva", "iptu", "antifraude", "api", "fastapi"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Security",
+]
+dependencies = [
+    "fastapi==0.167.0",
+    "uvicorn[standard]==0.56.0",
+    "pydantic==2.14.4",
+]
+
+[project.scripts]
+boleto-checa = "boleto_checa.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ManoelVictorD/boleto-checa"
+Repository = "https://github.com/ManoelVictorD/boleto-checa"
+Issues = "https://github.com/ManoelVictorD/boleto-checa/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S"]
+ignore = ["S110", "S603", "S607"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["S101"]
+"fuzz/*.py" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,70 @@
+"""Bancos e segmentos de arrecadação mais comuns (código FEBRABAN)."""
+
+from __future__ import annotations
+
+BANCOS: dict[str, str] = {
+    "001": "Banco do Brasil",
+    "033": "Santander",
+    "041": "Banrisul",
+    "070": "BRB",
+    "077": "Inter",
+    "104": "Caixa Econômica Federal",
+    "208": "BTG Pactual",
+    "212": "Banco Original",
+    "237": "Bradesco",
+    "260": "Nubank",
+    "290": "PagBank",
+    "323": "Mercado Pago",
+    "336": "C6 Bank",
+    "341": "Itaú",
+    "380": "PicPay",
+    "422": "Safra",
+    "623": "Pan",
+    "655": "Neon (Votorantim)",
+    "735": "Neon Pagamentos",
+    "748": "Sicredi",
+    "756": "Sicoob",
+    "021": "Banestes",
+    "025": "Alfa",
+    "037": "Banpará",
+    "047": "Banese",
+    "085": "Ailos",
+    "099": "Uniprime",
+    "136": "Unicred",
+    "197": "Stone",
+    "218": "BS2",
+    "246": "ABC Brasil",
+    "318": "BMG",
+    "364": "Gerencianet (Efi)",
+    "403": "Cora",
+    "461": "Asaas",
+}
+
+SEGMENTOS_ARRECADACAO: dict[str, str] = {
+    "1": "Prefeituras (IPTU, ISS e taxas municipais)",
+    "2": "Saneamento (água e esgoto)",
+    "3": "Energia elétrica e gás",
+    "4": "Telecomunicações",
+    "5": "Órgãos governamentais (IPVA, multas e taxas estaduais/federais)",
+    "6": "Carnês e assemelhados",
+    "7": "Multas de trânsito",
+    "9": "Outros",
+}
+
+# Termos que um recebedor legítimo de tributo costuma conter.
+TERMOS_ORGAO_PUBLICO = (
+    "PREFEITURA",
+    "MUNICIPIO",
+    "MUNICÍPIO",
+    "SECRETARIA",
+    "SEFAZ",
+    "FAZENDA",
+    "DETRAN",
+    "ESTADO",
+    "GOVERNO",
+    "RECEITA",
+    "TESOURO",
+    "FUNDO",
+    "AUTARQUIA",
+    "DEPARTAMENTO",
+)

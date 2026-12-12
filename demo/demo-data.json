@@ -1,0 +1,40 @@
+{
+  "exemplos": [
+    {
+      "id": "ipva-ok",
+      "rotulo": "Guia de IPVA bem-formada",
+      "tributo": "ipva",
+      "codigo": "856500000091876501232022700123456787901234567898"
+    },
+    {
+      "id": "iptu-ok",
+      "rotulo": "Guia de IPTU bem-formada",
+      "tributo": "iptu",
+      "codigo": "816400000153423004562025700987654329109876543215"
+    },
+    {
+      "id": "boleto-ok",
+      "rotulo": "Boleto bancário bem-formado",
+      "tributo": "outro",
+      "codigo": "00191234546789012345767890123457116920000123456"
+    },
+    {
+      "id": "pix-orgao",
+      "rotulo": "Pix de órgão (CNPJ)",
+      "tributo": "ipva",
+      "codigo": "00020126360014br.gov.bcb.pix0114123456780001955204000053039865406987.655802BR5921SECRETARIA DA FAZENDA6014BELO HORIZONTE62120508IPVA20276304CB8B"
+    },
+    {
+      "id": "pix-golpe",
+      "rotulo": "Golpe: CPF cobrando IPVA",
+      "tributo": "ipva",
+      "codigo": "00020126330014br.gov.bcb.pix0111529982247255204000053039865406450.005802BR5913JOAO DA SILVA6009SAO PAULO62120508IPVA20276304A41A"
+    },
+    {
+      "id": "boleto-adulterado",
+      "rotulo": "Boleto com dígito trocado",
+      "tributo": "iptu",
+      "codigo": "23799876504321098765943210987657317180000154230"
+    }
+  ]
+}

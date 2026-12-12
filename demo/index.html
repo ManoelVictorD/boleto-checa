@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="boleto-checa: confira linha digitável de boleto, guia de IPVA/IPTU e Pix copia e cola antes de pagar.">
+<title>boleto-checa — confira antes de pagar</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script src="frame-buster.js"></script>
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <span class="selo" aria-hidden="true">✓</span>
+    <div>
+      <h1>boleto-checa</h1>
+      <p>Confira antes de pagar — IPVA, IPTU, boleto e Pix</p>
+    </div>
+  </div>
+  <div class="contadores" aria-label="Verificações nesta sessão">
+    <div><strong id="contador-total">0</strong><span>conferidos</span></div>
+    <div><strong id="contador-alertas">0</strong><span>com alerta</span></div>
+    <div><strong id="contador-bloqueados">0</strong><span>não pague</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="guia" aria-labelledby="titulo-conferir">
+    <div class="guia-cabecalho">
+      <h2 id="titulo-conferir">Guia de conferência</h2>
+      <span class="guia-numero">nº 2027 · exercício de demonstração</span>
+    </div>
+
+    <label class="rotulo" for="codigo">Cole a linha digitável ou o Pix copia e cola</label>
+    <textarea id="codigo" rows="4" spellcheck="false" autocomplete="off"
+      placeholder="Ex.: 85650.00009 18765.012320 27001.234567 8 901234567898 — ou o código Pix que começa com 000201"></textarea>
+
+    <div class="linha-opcoes">
+      <div>
+        <label class="rotulo" for="tributo">O que você acha que está pagando?</label>
+        <select id="tributo">
+          <option value="ipva">IPVA (imposto do veículo)</option>
+          <option value="iptu">IPTU (imposto do imóvel)</option>
+          <option value="outro">Outro boleto / cobrança</option>
+        </select>
+      </div>
+      <div>
+        <label class="rotulo" for="valor-esperado">Valor oficial esperado (opcional)</label>
+        <input id="valor-esperado" inputmode="decimal" placeholder="Ex.: 987,65">
+      </div>
+      <button id="botao-conferir" type="button">Conferir agora</button>
+    </div>
+
+    <div class="exemplos">
+      <span>Testar com exemplos fictícios:</span>
+      <div id="lista-exemplos"></div>
+    </div>
+
+    <div id="resultado" class="resultado" hidden>
+      <div class="resultado-topo">
+        <div>
+          <p class="resultado-tipo" id="resultado-tipo"></p>
+          <p class="resultado-resumo" id="resultado-resumo"></p>
+        </div>
+        <div class="carimbo" id="carimbo"></div>
+      </div>
+      <div class="medidor" aria-hidden="true"><div id="medidor-preenchimento"></div></div>
+      <p class="medidor-rotulo">Risco estimado: <strong id="risco-texto"></strong></p>
+      <div class="colunas">
+        <div>
+          <h3>O que está dentro do código</h3>
+          <table id="tabela-campos"><tbody></tbody></table>
+        </div>
+        <div>
+          <h3>Sinais encontrados</h3>
+          <ul id="lista-achados" class="achados"></ul>
+        </div>
+      </div>
+      <h3>Antes de confirmar no banco</h3>
+      <ol id="lista-passos" class="passos"></ol>
+    </div>
+  </section>
+
+  <section class="explicacao">
+    <article>
+      <h2>Por que dígito certo não basta</h2>
+      <p>Todo boleto e toda guia têm dígitos de conferência. Eles provam que o código foi
+      bem montado — não provam que o dinheiro vai para o órgão certo. O golpe de IPVA/IPTU
+      falso gera uma guia visualmente perfeita, com dígito válido, mas com o recebedor
+      trocado. O que denuncia é <strong>quem recebe</strong>: nome, CNPJ e chave Pix.</p>
+    </article>
+    <article>
+      <h2>O que esta conferência faz</h2>
+      <ul>
+        <li>Recalcula todos os dígitos verificadores (módulo 10 e 11) bloco a bloco.</li>
+        <li>Lê o Pix copia e cola campo a campo e confere o CRC16.</li>
+        <li>Mostra banco, segmento, valor, vencimento, recebedor e tipo de chave.</li>
+        <li>Cruza com o tributo e o valor esperado e explica cada alerta em linguagem simples.</li>
+        <li>Roda 100% no seu navegador: nenhum código sai desta página.</li>
+      </ul>
+    </article>
+    <article>
+      <h2>Para desenvolvedores</h2>
+      <p>A mesma conferência existe como API (FastAPI) e CLI em Python, com testes,
+      fuzzing e CI completo de Cybersecurity. Veja o repositório:
+      <a href="https://github.com/ManoelVictorD/boleto-checa">github.com/ManoelVictorD/boleto-checa</a>.</p>
+      <p class="nota">Projeto de código aberto (MIT). Não é canal oficial de nenhum órgão:
+      em caso de dúvida, gere a guia no site oficial do Detran, da SEFAZ ou da prefeitura.</p>
+    </article>
+  </section>
+</main>
+
+<footer>
+  <p>boleto-checa · código aberto · nenhum dado sai do navegador nesta demonstração</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

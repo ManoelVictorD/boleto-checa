@@ -1,0 +1,13 @@
+services:
+  boleto-checa:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      BOLETO_ENV: prod
+      BOLETO_API_KEY: ${BOLETO_API_KEY:?defina BOLETO_API_KEY}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
