@@ -47,7 +47,7 @@ jobs:
 
       - name: Instalar dependências
         run: |
-                    pip install --require-hashes -r requirements-dev.txt
+          pip install --require-hashes -r requirements-dev.txt
           
       # A demo só publica se os testes passarem — inclusive os que
       # conferem a demo estática (tests/test_demo.py).
