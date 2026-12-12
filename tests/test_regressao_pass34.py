@@ -225,7 +225,9 @@ def test_api_headers_em_erro_e_lote_item_longo():
     )
     assert grande.status_code == 413
     assert grande.headers["x-content-type-options"] == "nosniff"
-    lote = cliente.post("/v1/lote", json={"codigos": ["9" * 3000]})
+    lote = TestClient(create_app(Config()), raise_server_exceptions=False).post(
+        "/v1/lote", json={"codigos": ["9" * 3000]}
+    )
     assert lote.status_code == 422
     assert lote.headers["x-frame-options"] == "DENY"
 
@@ -234,7 +236,9 @@ def test_api_chave_nao_ascii_nao_vira_500():
     protegido = TestClient(
         create_app(Config(api_key="chave-de-teste-longa")), raise_server_exceptions=False
     )
-    r = protegido.post("/v1/verificar", json={"codigo": ORGAO}, headers={"X-API-Key": "chave-çãõ"})
+    r = protegido.post(
+        "/v1/verificar", json={"codigo": ORGAO}, headers={"X-API-Key": "chave-çãõ".encode()}
+    )
     assert r.status_code == 401
 
 
