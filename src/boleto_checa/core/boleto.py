@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from .bancos import BANCOS, SEGMENTOS_ARRECADACAO
-from .digitos import mod10, mod11_arrecadacao, mod11_boleto, somente_digitos
+from .digitos import mod10, mod11_arrecadacao, mod11_boleto
 from .modelos import Achado, Campo, Resultado, fechar_veredito
 
 BASE_FATOR_ANTIGO = date(1997, 10, 7)
@@ -48,8 +48,18 @@ def _reais(centavos: int) -> str:
     return f"R$ {texto}"
 
 
+def _exigir_codigo(digitos: str, tamanhos: tuple[int, ...], rotulo: str) -> None:
+    if (
+        not isinstance(digitos, str)
+        or len(digitos) not in tamanhos
+        or any(not ("0" <= c <= "9") for c in digitos)
+    ):
+        raise ValueError(f"{rotulo}: esperado {' ou '.join(map(str, tamanhos))} dígitos ASCII")
+
+
 def analisar_boleto_bancario(digitos: str, referencia: date | None = None) -> Resultado:
     """Linha digitável de 47 dígitos ou código de barras de 44."""
+    _exigir_codigo(digitos, (44, 47), "boleto bancário")
     if len(digitos) == 44:
         barras = digitos
         campo_livre = barras[19:44]
@@ -202,6 +212,7 @@ def analisar_boleto_bancario(digitos: str, referencia: date | None = None) -> Re
 
 def analisar_arrecadacao(digitos: str, referencia: date | None = None) -> Resultado:
     """Guia de arrecadação (48 dígitos na linha, 44 no código de barras, começa com 8)."""
+    _exigir_codigo(digitos, (44, 48), "arrecadação")
     if len(digitos) == 48:
         blocos = [(digitos[i : i + 11], digitos[i + 11]) for i in range(0, 48, 12)]
         barras = "".join(b for b, _ in blocos)
@@ -282,6 +293,16 @@ def analisar_arrecadacao(digitos: str, referencia: date | None = None) -> Result
                 30,
             )
         )
+    if barras[0] != "8":
+        achados.append(
+            Achado(
+                "produto",
+                "perigo",
+                "Código não é de arrecadação",
+                "Guia de arrecadação começa com 8 no código de barras.",
+                45,
+            )
+        )
     nome_segmento = SEGMENTOS_ARRECADACAO.get(segmento, "Segmento desconhecido")
     if segmento not in SEGMENTOS_ARRECADACAO:
         achados.append(
@@ -302,7 +323,8 @@ def analisar_arrecadacao(digitos: str, referencia: date | None = None) -> Result
     ]
     resultado = Resultado(
         tipo="arrecadacao",
-        valido_estrutural=blocos_ok
+        valido_estrutural=barras[0] == "8"
+        and blocos_ok
         and geral_ok
         and segmento in SEGMENTOS_ARRECADACAO
         and tipo_valor in ("6", "7", "8", "9"),
@@ -322,10 +344,40 @@ def analisar_arrecadacao(digitos: str, referencia: date | None = None) -> Result
     return fechar_veredito(resultado)
 
 
+def _validar_centavos(centavos: int, maximo: int) -> None:
+    if isinstance(centavos, bool) or not isinstance(centavos, int):
+        raise ValueError("centavos deve ser inteiro")
+    if not 0 <= centavos <= maximo:
+        raise ValueError(f"centavos fora da faixa 0..{maximo}")
+
+
+def _validar_campo_livre(campo_livre: str) -> str:
+    if (
+        not isinstance(campo_livre, str)
+        or len(campo_livre) != 25
+        or any(not ("0" <= c <= "9") for c in campo_livre)
+    ):
+        raise ValueError("campo livre deve ter exatamente 25 dígitos ASCII")
+    return campo_livre
+
+
 def gerar_linha_digitavel(banco: str, vencimento: date, centavos: int, campo_livre: str) -> str:
-    """Monta uma linha digitável válida (exemplos e testes)."""
-    campo_livre = somente_digitos(campo_livre).rjust(25, "0")[-25:]
-    fator = f"{fator_para_data(vencimento):04d}"
+    """Monta uma linha digitável válida (exemplos e testes).
+
+    Levanta ValueError para entrada que geraria código malformado (banco
+    fora de 3 dígitos, centavos fora da faixa, vencimento cujo fator não
+    cabe em 4 casas, campo livre != 25 dígitos).
+    """
+    if not isinstance(banco, str) or len(banco) != 3 or not banco.isascii() or not banco.isdigit():
+        raise ValueError("banco deve ter exatamente 3 dígitos")
+    if not isinstance(vencimento, date):
+        raise ValueError("vencimento deve ser uma data")
+    _validar_centavos(centavos, 9_999_999_999)
+    campo_livre = _validar_campo_livre(campo_livre)
+    fator_num = fator_para_data(vencimento)
+    if not 0 <= fator_num <= 9999:
+        raise ValueError("vencimento fora da faixa do fator FEBRABAN (0..9999)")
+    fator = f"{fator_num:04d}"
     valor = f"{centavos:010d}"
     sem_dv = banco + "9" + fator + valor + campo_livre
     dv = mod11_boleto(sem_dv)
@@ -338,9 +390,24 @@ def gerar_linha_digitavel(banco: str, vencimento: date, centavos: int, campo_liv
 def gerar_arrecadacao(
     segmento: str, centavos: int, empresa: str, campo_livre: str, tipo_valor: str = "6"
 ) -> str:
-    """Monta uma linha de arrecadação de 48 dígitos válida (exemplos e testes)."""
-    campo_livre = somente_digitos(campo_livre).rjust(25, "0")[-25:]
-    sem_dv = "8" + segmento + tipo_valor + f"{centavos:011d}" + empresa.rjust(4, "0") + campo_livre
+    """Monta uma linha de arrecadação de 48 dígitos válida (exemplos e testes).
+
+    Levanta ValueError para segmento/tipo inexistente, empresa fora de 4
+    dígitos, centavos fora da faixa ou campo livre != 25 dígitos.
+    """
+    if segmento not in SEGMENTOS_ARRECADACAO:
+        raise ValueError(f"segmento de arrecadação inexistente: {segmento!r}")
+    if tipo_valor not in ("6", "7", "8", "9"):
+        raise ValueError("tipo_valor deve ser 6, 7, 8 ou 9")
+    if (
+        not isinstance(empresa, str)
+        or len(empresa) != 4
+        or any(not ("0" <= c <= "9") for c in empresa)
+    ):
+        raise ValueError("empresa/órgão deve ter exatamente 4 dígitos")
+    _validar_centavos(centavos, 99_999_999_999)
+    campo_livre = _validar_campo_livre(campo_livre)
+    sem_dv = "8" + segmento + tipo_valor + f"{centavos:011d}" + empresa + campo_livre
     dv = mod10(sem_dv) if tipo_valor in ("6", "7") else mod11_arrecadacao(sem_dv)
     barras = "8" + segmento + tipo_valor + str(dv) + sem_dv[3:]
     linha = ""

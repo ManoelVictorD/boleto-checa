@@ -9,14 +9,15 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import time
 from collections import defaultdict, deque
 from threading import Lock
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from . import __version__
 from .config import Config
@@ -29,6 +30,19 @@ class Contexto(BaseModel):
     valor_esperado: str = Field(default="", max_length=20)
     recebedor_esperado: str = Field(default="", max_length=120)
 
+    @field_validator("tributo")
+    @classmethod
+    def _tributo_valido(cls, valor: str) -> str:
+        normalizado = valor.strip().lower()
+        if normalizado not in ("", "ipva", "iptu", "outro"):
+            raise ValueError("tributo deve ser ipva, iptu ou outro")
+        return normalizado
+
+    @field_validator("valor_esperado", "recebedor_esperado")
+    @classmethod
+    def _sem_espacos(cls, valor: str) -> str:
+        return valor.strip()
+
 
 class PedidoVerificacao(BaseModel):
     codigo: str = Field(min_length=1, max_length=2000)
@@ -36,7 +50,7 @@ class PedidoVerificacao(BaseModel):
 
 
 class PedidoLote(BaseModel):
-    codigos: list[str] = Field(min_length=1, max_length=50)
+    codigos: list[Annotated[str, Field(max_length=2000)]] = Field(min_length=1, max_length=50)
     contexto: Contexto = Field(default_factory=Contexto)
 
 
@@ -62,11 +76,12 @@ class Auditoria:
             self.por_veredito[veredito] += 1
 
     def estatisticas(self) -> dict[str, Any]:
+        # Só agregados: hash/instante por evento viraria oráculo para
+        # confirmar se um código específico foi verificado por outra pessoa.
         with self._lock:
             return {
                 "total_verificacoes": self.total,
                 "por_veredito": dict(self.por_veredito),
-                "ultimos_eventos": list(self._eventos)[-10:],
             }
 
 
@@ -76,16 +91,119 @@ class RateLimit:
         self._janelas: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()
 
-    def permitir(self, chave: str) -> bool:
+    def permitir(self, chave: str, custo: int = 1) -> bool:
+        """Custo por código verificado (lote de 50 conta 50, não 1)."""
         agora = time.monotonic()
         with self._lock:
+            if len(self._janelas) > 10_000:
+                # Poda: chave cuja janela inteira expirou sai do mapa —
+                # sem isso o mapa cresce por IP para sempre.
+                expiradas = [k for k, j in self._janelas.items() if not j or agora - j[-1] > 60]
+                for k in expiradas:
+                    del self._janelas[k]
             janela = self._janelas[chave]
             while janela and agora - janela[0] > 60:
                 janela.popleft()
-            if len(janela) >= self.limite:
+            if len(janela) + custo > self.limite:
                 return False
-            janela.append(agora)
+            janela.extend([agora] * custo)
             return True
+
+
+_HEADERS_SEGURANCA = [
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"cache-control", b"no-store"),
+    (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"),
+]
+
+
+class ProtecoesMiddleware:
+    """Middleware ASGI puro: teto de corpo, rate limit e headers sempre.
+
+    ASGI puro (não BaseHTTPMiddleware) para contar os bytes do stream —
+    chunked sem Content-Length não fura o teto — e devolver o corpo
+    bufferizado ao downstream sem gambiarra de _receive.
+    """
+
+    def __init__(self, app: Any, cfg: Config, limite: RateLimit) -> None:
+        self.app = app
+        self.cfg = cfg
+        self.limite = limite
+
+    async def _responder(self, send: Any, status: int, detalhe: str) -> None:
+        corpo = json.dumps({"detail": detalhe}).encode("utf-8")
+        await send(
+            {
+                "type": "http.response.start",
+                "status": status,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(corpo)).encode()),
+                    *_HEADERS_SEGURANCA,
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": corpo})
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
+        tamanho = headers.get("content-length")
+        if tamanho is not None and not tamanho.isdigit():
+            await self._responder(send, 400, "content-length inválido")
+            return
+        if tamanho is not None and int(tamanho) > self.cfg.max_body_bytes:
+            await self._responder(send, 413, "corpo grande demais")
+            return
+        corpo = b""
+        while True:
+            mensagem = await receive()
+            if mensagem["type"] == "http.disconnect":
+                return
+            corpo += mensagem.get("body", b"")
+            if len(corpo) > self.cfg.max_body_bytes:
+                await self._responder(send, 413, "corpo grande demais")
+                return
+            if not mensagem.get("more_body"):
+                break
+        custo = 1
+        if scope.get("path") == "/v1/lote" and corpo:
+            try:
+                codigos = json.loads(corpo).get("codigos")
+                if isinstance(codigos, list):
+                    custo = max(1, min(len(codigos), 50))
+            except (ValueError, AttributeError):
+                custo = 1
+        cliente = (scope.get("client") or ("desconhecido",))[0]
+        if not self.limite.permitir(str(cliente), custo):
+            await self._responder(send, 429, "muitas verificações; aguarde um minuto")
+            return
+        entregue = False
+
+        async def receive_bufferizado() -> dict[str, Any]:
+            nonlocal entregue
+            if entregue:
+                return {"type": "http.request", "body": b"", "more_body": False}
+            entregue = True
+            return {"type": "http.request", "body": corpo, "more_body": False}
+
+        async def send_com_headers(mensagem: dict[str, Any]) -> None:
+            if mensagem["type"] == "http.response.start":
+                existentes = {k.lower() for k, _ in mensagem.get("headers", [])}
+                mensagem = {
+                    **mensagem,
+                    "headers": [
+                        *mensagem.get("headers", []),
+                        *[h for h in _HEADERS_SEGURANCA if h[0] not in existentes],
+                    ],
+                }
+            await send(mensagem)
+
+        await self.app(scope, receive_bufferizado, send_com_headers)
 
 
 def create_app(config: Config | None = None) -> FastAPI:
@@ -102,26 +220,13 @@ def create_app(config: Config | None = None) -> FastAPI:
     limite = RateLimit(cfg.rate_limit_por_minuto)
     app.state.auditoria = auditoria
 
-    @app.middleware("http")
-    async def protecoes(request: Request, call_next):  # type: ignore[no-untyped-def]
-        tamanho = request.headers.get("content-length")
-        if tamanho and tamanho.isdigit() and int(tamanho) > cfg.max_body_bytes:
-            return JSONResponse({"detail": "corpo grande demais"}, status_code=413)
-        cliente = request.client.host if request.client else "desconhecido"
-        if request.url.path.startswith("/v1/") and not limite.permitir(cliente):
-            return JSONResponse(
-                {"detail": "muitas verificações; aguarde um minuto"}, status_code=429
-            )
-        resposta = await call_next(request)
-        resposta.headers["X-Content-Type-Options"] = "nosniff"
-        resposta.headers["X-Frame-Options"] = "DENY"
-        resposta.headers["Referrer-Policy"] = "no-referrer"
-        resposta.headers["Cache-Control"] = "no-store"
-        resposta.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
-        return resposta
+    app.add_middleware(ProtecoesMiddleware, cfg=cfg, limite=limite)
 
     def exigir_chave(x_api_key: str | None) -> None:
-        if cfg.api_key and not hmac.compare_digest(x_api_key or "", cfg.api_key):
+        # Comparar em bytes: header não-ASCII não pode virar TypeError/500.
+        if cfg.api_key and not hmac.compare_digest(
+            (x_api_key or "").encode("utf-8"), cfg.api_key.encode("utf-8")
+        ):
             raise HTTPException(status_code=401, detail="chave de API inválida ou ausente")
 
     def executar(codigo: str, contexto: Contexto) -> dict[str, Any]:
@@ -170,12 +275,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         return {"segmentos": SEGMENTOS_ARRECADACAO}
 
     @app.get("/v1/estatisticas")
-    def estatisticas() -> dict[str, Any]:
+    def estatisticas(x_api_key: str | None = Header(default=None)) -> dict[str, Any]:
+        exigir_chave(x_api_key)
         return auditoria.estatisticas()
 
     @app.exception_handler(Exception)
     async def erro_generico(request: Request, exc: Exception) -> JSONResponse:
-        # A8: erro sem vazar detalhe interno.
+        # A8: erro sem vazar detalhe interno (headers entram no middleware).
         return JSONResponse({"detail": "erro interno; tente de novo"}, status_code=500)
 
     return app

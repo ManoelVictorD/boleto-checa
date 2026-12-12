@@ -4,11 +4,24 @@ from __future__ import annotations
 
 
 def somente_digitos(texto: str) -> str:
-    return "".join(c for c in texto if c.isdigit())
+    """Só dígitos ASCII 0-9.
+
+    ``str.isdigit`` aceita '²', dígitos arábicos e fullwidth, que depois
+    quebram ``int()`` ou classificam errado — linha digitável é ASCII.
+    """
+    if not isinstance(texto, str):
+        raise TypeError("somente_digitos espera str")
+    return "".join(c for c in texto if "0" <= c <= "9")
+
+
+def _exigir_digitos_ascii(campo: str) -> None:
+    if not isinstance(campo, str) or not campo or any(not ("0" <= c <= "9") for c in campo):
+        raise ValueError("campo deve conter só dígitos ASCII 0-9")
 
 
 def mod10(campo: str) -> int:
     """DV módulo 10 (FEBRABAN): pesos 2,1 da direita para a esquerda."""
+    _exigir_digitos_ascii(campo)
     total = 0
     peso = 2
     for ch in reversed(campo):
@@ -24,6 +37,7 @@ def mod11_boleto(codigo_sem_dv: str) -> int:
 
     Regra FEBRABAN: se o resultado for 0, 10 ou 11, o DV é 1.
     """
+    _exigir_digitos_ascii(codigo_sem_dv)
     total = 0
     peso = 2
     for ch in reversed(codigo_sem_dv):
@@ -35,6 +49,7 @@ def mod11_boleto(codigo_sem_dv: str) -> int:
 
 def mod11_arrecadacao(codigo_sem_dv: str) -> int:
     """DV módulo 11 da arrecadação: resto 0/1 -> 0; resto 10 -> 1."""
+    _exigir_digitos_ascii(codigo_sem_dv)
     total = 0
     peso = 2
     for ch in reversed(codigo_sem_dv):
@@ -64,6 +79,8 @@ def _dv_documento(base: str, pesos: list[int]) -> int:
 
 
 def cpf_valido(cpf: str) -> bool:
+    if not isinstance(cpf, str):
+        return False
     d = somente_digitos(cpf)
     if len(d) != 11 or len(set(d)) == 1:
         return False
@@ -73,6 +90,8 @@ def cpf_valido(cpf: str) -> bool:
 
 
 def cnpj_valido(cnpj: str) -> bool:
+    if not isinstance(cnpj, str):
+        return False
     d = somente_digitos(cnpj)
     if len(d) != 14 or len(set(d)) == 1:
         return False
@@ -82,6 +101,8 @@ def cnpj_valido(cnpj: str) -> bool:
 
 
 def formatar_cnpj(cnpj: str) -> str:
+    if not isinstance(cnpj, str):
+        return str(cnpj)
     d = somente_digitos(cnpj)
     if len(d) != 14:
         return cnpj

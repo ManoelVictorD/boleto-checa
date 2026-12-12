@@ -40,3 +40,15 @@ def test_exemplos_da_demo_conferem_com_python():
     for exemplo in dados["exemplos"]:
         resultado = verificar(exemplo["codigo"], {"tributo": exemplo["tributo"]})
         assert resultado.veredito == esperado[exemplo["id"]], exemplo["id"]
+
+
+def test_demo_paridade_com_python():
+    """Gap 9 da auditoria 12/12: demo não pode divergir do núcleo Python."""
+    js = (DEMO / "app.js").read_text(encoding="utf-8")
+    assert "TextEncoder" in js and "charCodeAt" not in js  # CRC em UTF-8
+    assert '"735":"Neon Pagamentos"' in js  # banco 735 presente
+    assert "hasOwnProperty" in js  # tag TLV duplicada rejeitada
+    assert "campo_obrigatorio" in js  # campos obrigatórios do BR Code
+    assert "parseValorEsperadoCentavos" in js  # valor esperado BR/decimal
+    assert r"\+55[1-9][0-9]9[0-9]{8}" in js  # telefone estrito
+    assert "Math.abs(novo-hoje)" in js  # fator: ciclo mais próximo

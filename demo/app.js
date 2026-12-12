@@ -2,14 +2,14 @@
    Nenhum código sai desta página. */
 "use strict";
 
-const BANCOS = {"001":"Banco do Brasil","033":"Santander","041":"Banrisul","070":"BRB","077":"Inter","104":"Caixa Econômica Federal","208":"BTG Pactual","212":"Banco Original","237":"Bradesco","260":"Nubank","290":"PagBank","323":"Mercado Pago","336":"C6 Bank","341":"Itaú","380":"PicPay","422":"Safra","623":"Pan","655":"Neon (Votorantim)","748":"Sicredi","756":"Sicoob","021":"Banestes","025":"Alfa","037":"Banpará","047":"Banese","085":"Ailos","099":"Uniprime","136":"Unicred","197":"Stone","218":"BS2","246":"ABC Brasil","318":"BMG","364":"Gerencianet (Efi)","403":"Cora","461":"Asaas"};
+const BANCOS = {"001":"Banco do Brasil","033":"Santander","041":"Banrisul","070":"BRB","077":"Inter","104":"Caixa Econômica Federal","208":"BTG Pactual","212":"Banco Original","237":"Bradesco","260":"Nubank","290":"PagBank","323":"Mercado Pago","336":"C6 Bank","341":"Itaú","380":"PicPay","422":"Safra","623":"Pan","655":"Neon (Votorantim)","735":"Neon Pagamentos","748":"Sicredi","756":"Sicoob","021":"Banestes","025":"Alfa","037":"Banpará","047":"Banese","085":"Ailos","099":"Uniprime","136":"Unicred","197":"Stone","218":"BS2","246":"ABC Brasil","318":"BMG","364":"Gerencianet (Efi)","403":"Cora","461":"Asaas"};
 const SEGMENTOS = {"1":"Prefeituras (IPTU, ISS e taxas municipais)","2":"Saneamento (água e esgoto)","3":"Energia elétrica e gás","4":"Telecomunicações","5":"Órgãos governamentais (IPVA, multas e taxas)","6":"Carnês e assemelhados","7":"Multas de trânsito","9":"Outros"};
 const TERMOS_ORGAO = ["PREFEITURA","MUNICIPIO","SECRETARIA","SEFAZ","FAZENDA","DETRAN","ESTADO","GOVERNO","RECEITA","TESOURO","FUNDO","AUTARQUIA","DEPARTAMENTO"];
 
 function mod10(campo){let total=0,peso=2;for(let i=campo.length-1;i>=0;i--){const p=Number(campo[i])*peso;total+=Math.floor(p/10)+(p%10);peso=peso===2?1:2;}const r=total%10;return r===0?0:10-r;}
 function mod11Boleto(s){let total=0,peso=2;for(let i=s.length-1;i>=0;i--){total+=Number(s[i])*peso;peso=peso===9?2:peso+1;}const dv=11-(total%11);return (dv===0||dv===10||dv===11)?1:dv;}
 function mod11Arrec(s){let total=0,peso=2;for(let i=s.length-1;i>=0;i--){total+=Number(s[i])*peso;peso=peso===9?2:peso+1;}const r=total%11;if(r===0||r===1)return 0;if(r===10)return 1;return 11-r;}
-function crc16(texto){let crc=0xFFFF;for(let i=0;i<texto.length;i++){crc^=texto.charCodeAt(i)<<8;for(let b=0;b<8;b++){crc=(crc&0x8000)?((crc<<1)^0x1021)&0xFFFF:(crc<<1)&0xFFFF;}}return crc.toString(16).toUpperCase().padStart(4,"0");}
+function crc16(texto){const bytes=new TextEncoder().encode(texto);let crc=0xFFFF;for(let i=0;i<bytes.length;i++){crc^=bytes[i]<<8;for(let b=0;b<8;b++){crc=(crc&0x8000)?((crc<<1)^0x1021)&0xFFFF:(crc<<1)&0xFFFF;}}return crc.toString(16).toUpperCase().padStart(4,"0");}
 function reais(centavos){return "R$ "+(centavos/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function semAcento(s){return s.normalize("NFKD").replace(/[̀-ͯ]/g,"");}
 function dvDoc(base,pesos){let soma=0;for(let i=0;i<base.length;i++)soma+=Number(base[i])*pesos[i];const r=soma%11;return r<2?0:11-r;}
@@ -49,8 +49,12 @@ function analisarBoleto(digitos){
   if(!nomeBanco)achados.push(achado("banco_desconhecido","atencao","Banco emissor "+banco+" fora da lista conhecida","Pode ser banco pequeno legítimo, mas para IPVA/IPTU o esperado é banco conhecido ou arrecadação do órgão. Confira o recebedor com atenção redobrada.",20));
   if(centavos===0)achados.push(achado("valor_aberto","atencao","Valor em aberto (R$ 0,00 no código)","Quem paga digita o valor. Em guia de IPVA/IPTU o valor vem fechado; valor aberto é sinal clássico de golpe.",30));
   let vencimento="sem vencimento";
-  if(fator>0){const base=fator>=1000?Date.UTC(2025,1,22)+(fator-1000)*86400000:Date.UTC(1997,9,7)+fator*86400000;
-    vencimento=new Date(base).toLocaleDateString("pt-BR",{timeZone:"UTC"});}
+  if(fator>0){const antigo=Date.UTC(1997,9,7)+fator*86400000;
+    const novo=fator>=1000?Date.UTC(2025,1,22)+(fator-1000)*86400000:null;
+    const hoje=Date.now();
+    const base=(novo!==null&&Math.abs(novo-hoje)<=Math.abs(antigo-hoje))?novo:antigo;
+    vencimento=new Date(base).toLocaleDateString("pt-BR",{timeZone:"UTC"});
+    if(base<hoje-180*86400000)achados.push(achado("vencido_antigo","atencao","Vencimento muito antigo","O vencimento é "+vencimento+". Guia de tributo do ano não vence há tanto tempo — pode ser código reaproveitado.",15));}
   return fechar({tipo:"Boleto bancário",valido:blocosOk&&geralOk&&moeda==="9",achados:achados,
     valorCentavos:centavos,
     campos:[["Banco emissor",banco+" — "+(nomeBanco||"não identificado")],["Moeda",moeda==="9"?"Real (9)":moeda],
@@ -86,33 +90,53 @@ function analisarArrecadacao(digitos){
 
 function lerTlv(texto){const campos={};let i=0;
   while(i<texto.length){if(i+4>texto.length)return null;
-    const tag=texto.slice(i,i+2),tam=Number(texto.slice(i+2,i+4));
-    if(!/^\d\d$/.test(tag)||Number.isNaN(tam))return null;
+    const tag=texto.slice(i,i+2),tamTxt=texto.slice(i+2,i+4);
+    if(!/^[0-9][0-9]$/.test(tag)||!/^[0-9][0-9]$/.test(tamTxt))return null;
+    const tam=Number(tamTxt);
     const valor=texto.slice(i+4,i+4+tam);if(valor.length!==tam)return null;
+    if(Object.prototype.hasOwnProperty.call(campos,tag))return null;
+    if(tag==="63"&&(tam!==4||i+4+tam!==texto.length))return null;
     campos[tag]=valor;i+=4+tam;}
   return i===texto.length?campos:null;}
+function achadoObrigatorio(campo,detalhe){return achado("campo_obrigatorio","perigo","Campo obrigatório do Pix ausente ou inválido: "+campo,detalhe+" Pix legítimo de banco/órgão sempre traz esse campo. Não pague.",45);}
 
 function classificarChave(chave){
   if(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(chave))return["aleatória (EVP)",true];
-  if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(chave))return["e-mail",true];
-  if(chave.startsWith("+"))return["telefone",true];
+  if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(chave)&&chave.length<=77&&!chave.includes(".."))return["e-mail",true];
+  if(/^\+55[1-9][0-9]9[0-9]{8}$/.test(chave))return["telefone",true];
   if(/^\d{14}$/.test(chave))return["CNPJ",cnpjValido(chave)];
   if(/^\d{11}$/.test(chave))return["CPF",cpfValido(chave)];
   return["desconhecida",false];
 }
 
 function analisarPix(texto,tributo){
+  tributo=String(tributo||"").trim().toLowerCase();
   const campos=lerTlv(texto);
   if(!campos||!campos["00"])return fechar({tipo:"Pix copia e cola",valido:false,campos:[],
-    achados:[achado("formato","perigo","Este texto não é um Pix copia e cola válido","A estrutura do código está quebrada. Não pague; gere o código de novo no canal oficial do órgão.",60)]});
+    achados:[achado("formato","perigo","Este texto não é um Pix copia e cola válido","A estrutura do código está quebrada (ou há campo repetido, truque para o banco ler um recebedor e você ver outro). Não pague; gere o código de novo no canal oficial do órgão.",60)]});
   const achados=[];
-  const crcOk=texto.slice(-4).toUpperCase()===crc16(texto.slice(0,-4));
+  const crcOk=texto.slice(-8,-4)==="6304"&&texto.slice(-4).toUpperCase()===crc16(texto.slice(0,-4));
   if(!crcOk)achados.push(achado("crc","perigo","O código de conferência (CRC) não fecha","Alguém alterou o código depois que ele foi gerado — é exatamente o que acontece quando trocam a chave Pix de uma guia verdadeira. Não pague.",55));
-  const conta=lerTlv(campos["26"]||"")||{};
-  const gui=conta["00"]||"",chave=conta["01"]||"",urlDinamica=conta["25"]||"";
-  if(gui.toLowerCase()!=="br.gov.bcb.pix")achados.push(achado("gui","perigo","Identificador Pix incorreto","O código deveria trazer br.gov.bcb.pix e traz '"+(gui||"nada")+"'.",45));
+  let obrigatoriosOk=true;
+  if(campos["00"]!=="01"){obrigatoriosOk=false;achados.push(achadoObrigatorio("formato (00)","O campo 00 deveria ser '01'."));}
+  const conta=campos["26"]?lerTlv(campos["26"]):null;
+  if(!conta){obrigatoriosOk=false;achados.push(achadoObrigatorio("conta do recebedor (26)","Falta a conta Pix do recebedor."));}
+  const contaOk=conta||{};
+  const gui=contaOk["00"]||"",chave=contaOk["01"]||"",urlDinamica=contaOk["25"]||"";
+  if(gui.toLowerCase()!=="br.gov.bcb.pix"){obrigatoriosOk=false;achados.push(achado("gui","perigo","Identificador Pix incorreto","O código deveria trazer br.gov.bcb.pix e traz '"+(gui||"nada")+"'.",45));}
+  if(!chave&&!urlDinamica){obrigatoriosOk=false;achados.push(achadoObrigatorio("chave Pix (26/01)","O código não diz para qual chave o dinheiro vai."));}
+  if(chave&&urlDinamica){obrigatoriosOk=false;achados.push(achadoObrigatorio("chave e endereço dinâmico ao mesmo tempo (26/01 + 26/25)","Pix legítimo traz chave OU endereço de cobrança, nunca os dois."));}
+  if(!/^[0-9]{4}$/.test(campos["52"]||"")){obrigatoriosOk=false;achados.push(achadoObrigatorio("categoria (52)","Falta a categoria do recebedor."));}
+  if(campos["53"]!=="986"){obrigatoriosOk=false;achados.push(achadoObrigatorio("moeda (53)","A moeda do Pix brasileiro é 986 (real)."));}
+  if(campos["58"]!=="BR"){obrigatoriosOk=false;achados.push(achadoObrigatorio("país (58)","O país do Pix brasileiro é BR."));}
   const nome=campos["59"]||"",cidade=campos["60"]||"",valorTxt=campos["54"]||"";
-  const txid=(lerTlv(campos["62"]||"")||{})["05"]||"";
+  if(!nome.trim()){obrigatoriosOk=false;achados.push(achadoObrigatorio("nome do recebedor (59)","O código não diz quem recebe."));}
+  if(!cidade.trim()){obrigatoriosOk=false;achados.push(achadoObrigatorio("cidade do recebedor (60)","Falta a cidade do recebedor."));}
+  if(nome.length>25||cidade.length>15)achados.push(achado("nome_longo","atencao","Nome/cidade do recebedor acima do tamanho do padrão Pix","O padrão limita nome a 25 e cidade a 15 caracteres; banco pode mostrar cortado e esconder parte do nome.",15));
+  const adicional=campos["62"]?lerTlv(campos["62"]):{};
+  if(campos["62"]&&!adicional){obrigatoriosOk=false;achados.push(achadoObrigatorio("dados adicionais (62)","O campo 62 está quebrado ou repetido."));}
+  const txid=(adicional||{})["05"]||"";
+  if(txid&&!/^(\*\*\*|[A-Za-z0-9]{1,25})$/.test(txid))achados.push(achado("txid_estranho","atencao","Identificador (txid) fora do padrão","Txid legítimo usa só letras e números (até 25) ou '***'.",15));
   const classe=chave?classificarChave(chave):["ausente",false];
   const tipoChave=classe[0],docOk=classe[1];
   if(urlDinamica&&!chave)achados.push(achado("dinamico","atencao","Pix dinâmico (cobrança via endereço externo)","O recebedor só aparece depois que o banco consulta o endereço do código. Confira nome e CNPJ na tela de confirmação antes de concluir.",15));
@@ -125,13 +149,17 @@ function analisarPix(texto,tributo){
     if(nome&&!TERMOS_ORGAO.some(function(t){return nomeNorm.includes(t);}))
       achados.push(achado("recebedor_nao_orgao","perigo","O recebedor não parece ser um órgão público","Quem recebe é '"+nome+"'. Para "+tributo.toUpperCase()+", o esperado é prefeitura, secretaria da fazenda, Detran ou similar.",45));
   }
-  let valorCentavos=null;
-  if(valorTxt){const v=Number(valorTxt);if(Number.isNaN(v))achados.push(achado("valor_invalido","perigo","Valor ilegível no código","O campo de valor não é um número válido.",40));else valorCentavos=Math.round(v*100);}
+  let valorCentavos=null,valorOk=true;
+  if(valorTxt){
+    if(!/^[0-9]{1,12}\.[0-9]{2}$/.test(valorTxt)){valorOk=false;achados.push(achado("valor_invalido","perigo","Valor fora do formato do Pix","O campo de valor deveria ser como '987.65' (ponto, duas casas, sem sinal nem expoente). Valor estranho é código montado à mão.",45));}
+    else{const partes=valorTxt.split(".");valorCentavos=Number(partes[0])*100+Number(partes[1]);
+      if(valorCentavos<=0||valorCentavos>99999999999){valorOk=false;valorCentavos=null;achados.push(achado("valor_invalido","perigo","Valor zerado, negativo ou absurdo no código","Guia legítima cobra um valor positivo e plausível.",45));}}
+  }
   else achados.push(achado("sem_valor","atencao","Código sem valor fechado","Você digita quanto paga. Guia de tributo traz o valor fechado.",20));
-  if(campos["53"]&&campos["53"]!=="986")achados.push(achado("moeda","perigo","Moeda diferente de real","O código de moeda do Pix brasileiro é 986.",40));
-  if(crcOk&&gui.toLowerCase()==="br.gov.bcb.pix")achados.push(achado("crc_ok","ok","CRC e estrutura do Pix fecham","O código não foi alterado depois de gerado. Isso não garante que a chave é do órgão — confira o recebedor abaixo.",0));
+  const estrutural=crcOk&&obrigatoriosOk&&valorOk;
+  if(estrutural)achados.push(achado("crc_ok","ok","CRC e estrutura do Pix fecham","O código não foi alterado depois de gerado. Isso não garante que a chave é do órgão — confira o recebedor abaixo.",0));
   const chaveExibicao=tipoChave==="CNPJ"?chave.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,"$1.$2.$3/$4-$5"):(chave||urlDinamica);
-  return fechar({tipo:"Pix copia e cola",valido:crcOk&&gui.toLowerCase()==="br.gov.bcb.pix",
+  return fechar({tipo:"Pix copia e cola",valido:estrutural,
     achados:achados,valorCentavos:valorCentavos,
     campos:[["Recebedor",nome||"(não informado)"],["Cidade do recebedor",cidade||"(não informada)"],
       ["Chave Pix",(chaveExibicao||"(dinâmico)")+" (tipo: "+tipoChave+")"],
@@ -139,8 +167,26 @@ function analisarPix(texto,tributo){
       ["Identificador (txid)",txid||"(sem txid)"],["CRC de conferência",crcOk?"fecha":"NÃO fecha"]]});
 }
 
+function parseValorEsperadoCentavos(bruto){
+  let texto=String(bruto||"").trim().replace(/^R\$\s*/,"");
+  if(!texto)return null;
+  if(texto.includes(",")){
+    if(!/^([0-9]{1,3}(\.[0-9]{3})*,[0-9]{2}|[0-9]+,[0-9]{2})$/.test(texto))return null;
+    texto=texto.replace(/\./g,"").replace(",",".");
+  }else if(/^[0-9]+\.[0-9]{2}$/.test(texto)){
+    /* decimal com ponto: mantém */
+  }else if(/^[0-9]{1,3}(\.[0-9]{3})+$/.test(texto)){
+    texto=texto.replace(/\./g,"");
+  }else if(!/^[0-9]+$/.test(texto))return null;
+  const partes=texto.split(".");
+  const centavos=Number(partes[0])*100+(partes[1]?Number(partes[1]):0);
+  return centavos>0&&centavos<=99999999999?centavos:null;
+}
 function verificar(codigo,tributo,valorEsperadoTxt){
-  const texto=(codigo||"").trim();
+  tributo=String(tributo||"").trim().toLowerCase();
+  let texto=(codigo||"").trim();
+  const compacto=texto.replace(/\s+/g,"");
+  if(/^[0-9.\-]+$/.test(compacto))texto=compacto;
   let resultado;
   if(!texto||texto.length>2000){
     resultado=fechar({tipo:"Código não reconhecido",valido:false,campos:[],
@@ -162,6 +208,8 @@ function verificar(codigo,tributo,valorEsperadoTxt){
         achados:[achado("formato","perigo","Formato não reconhecido","Isto não parece linha digitável nem Pix copia e cola. Não pague por este texto.",60)]});
   }
   // Cruzamento com o contexto (mesmas regras da API).
+  if(!["","ipva","iptu","outro"].includes(tributo))
+    resultado.achados.push(achado("contexto_invalido","perigo","Tributo informado não reconhecido","Sem o contexto certo a conferência perde a proteção principal.",40));
   if(resultado.tipo==="Guia de arrecadação"&&(tributo==="ipva"||tributo==="iptu")){
     const esperado=tributo==="iptu"?["1","5"]:["5","7"];
     if(!esperado.includes(resultado.segmento))
@@ -171,16 +219,15 @@ function verificar(codigo,tributo,valorEsperadoTxt){
   if(resultado.tipo==="Boleto bancário"&&(tributo==="ipva"||tributo==="iptu"))
     resultado.achados.push(achado("boleto_bancario_tributo","atencao",tributo.toUpperCase()+" em boleto bancário comum",
       "A maioria dos Estados/prefeituras cobra por guia de arrecadação (começa com 8) ou Pix do órgão. Boleto bancário comum pode ser legítimo em alguns municípios, mas exige conferir o recebedor com atenção total.",20));
-  const esperadoTxt=(valorEsperadoTxt||"").trim().replace(/\./g,"").replace(",",".");
-  if(esperadoTxt&&resultado.valorCentavos!==null&&resultado.valorCentavos!==undefined){
-    const esperadoCentavos=Math.round(Number(esperadoTxt)*100);
-    if(!Number.isNaN(esperadoCentavos)){
-      if(Math.abs(resultado.valorCentavos-esperadoCentavos)>1)
-        resultado.achados.push(achado("valor_divergente","perigo","O valor não bate com o esperado",
-          "O código cobra "+reais(resultado.valorCentavos)+" e o valor oficial que você informou é "+reais(esperadoCentavos)+". Divergência de valor é sinal de golpe ou de guia errada.",45));
-      else
-        resultado.achados.push(achado("valor_confere","ok","O valor bate com o esperado","O valor do código é igual ao valor oficial informado.",0));
-    }
+  if(String(valorEsperadoTxt||"").trim()&&resultado.valorCentavos!==null&&resultado.valorCentavos!==undefined){
+    const esperadoCentavos=parseValorEsperadoCentavos(valorEsperadoTxt);
+    if(esperadoCentavos===null)
+      resultado.achados.push(achado("valor_esperado_invalido","perigo","Valor esperado ilegível","Informe o valor oficial como 1.234,56 ou 1234.56. Do jeito que veio, não deu para cruzar com o valor do código.",40));
+    else if(Math.abs(resultado.valorCentavos-esperadoCentavos)>1)
+      resultado.achados.push(achado("valor_divergente","perigo","O valor não bate com o esperado",
+        "O código cobra "+reais(resultado.valorCentavos)+" e o valor oficial que você informou é "+reais(esperadoCentavos)+". Divergência de valor é sinal de golpe ou de guia errada.",45));
+    else
+      resultado.achados.push(achado("valor_confere","ok","O valor bate com o esperado","O valor do código é igual ao valor oficial informado.",0));
   }
   return fechar(resultado);
 }

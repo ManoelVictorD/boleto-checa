@@ -44,6 +44,8 @@ pip install -e .
 boleto-checa exemplos
 boleto-checa verificar 856500000091876501232022700123456787901234567898 --tributo ipva
 boleto-checa verificar "<pix copia e cola>" --tributo iptu --valor-esperado 1542.30
+# ou sem deixar o código no histórico do shell:
+boleto-checa verificar --stdin --tributo ipva < guia.txt
 ```
 
 Código de saída `2` quando o veredito é "não pague" — dá para usar em script.
@@ -62,7 +64,7 @@ curl -s -X POST localhost:8000/v1/verificar -H 'Content-Type: application/json' 
 | `POST /v1/lote` | Verifica até 50 códigos de uma vez |
 | `GET /v1/bancos` | Bancos conhecidos por código FEBRABAN |
 | `GET /v1/segmentos` | Segmentos de arrecadação |
-| `GET /v1/estatisticas` | Totais por veredito (só hash — nunca o código) |
+| `GET /v1/estatisticas` | Totais por veredito (exige a chave quando configurada; só agregados — nunca código, hash ou instante por evento) |
 | `GET /health` | Saúde do serviço |
 
 Com Docker: `BOLETO_API_KEY=<chave longa> docker compose up --build`
