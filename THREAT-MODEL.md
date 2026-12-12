@@ -35,11 +35,5 @@ Reportes pelo private vulnerability reporting ou e-mail (SECURITY.md).
 Correção na mesma passada em que o problema é confirmado, com teste de
 regressão e CI verde antes de declarar resolvido.
 
-**Canary token (A49):** a criação do token web foi tentada em 12/12/2026
-pelo método padrão do programa (POST ao gerador do canarytokens.org), mas a
-rede desta célula interrompe a sessão nessa requisição (duas tentativas,
-sessão encerrada sem resposta) — evidência registrada no log de construção.
-Procedimento de um passo para plantar: gerar token do tipo "Web bug/URL" em
-canarytokens.org com o e-mail do mantenedor e colar a URL https resultante
-nesta seção e na seção Segurança do README. Nunca acessar a URL plantada.
+**Canary token (A49):** PLANTADA 12/12/2026 — https://canarytokens.com/images/keor86n4jmg0cjbnf5pb8e2n6/submit.aspx — alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial). Nunca acessar a URL plantada.
 

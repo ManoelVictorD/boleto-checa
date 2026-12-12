@@ -95,20 +95,14 @@ com push protection, branch protection e console do navegador silencioso
 verificado de verdade em Chromium headless. Detalhes em
 [SECURITY.md](SECURITY.md) e [THREAT-MODEL.md](THREAT-MODEL.md).
 
-**Canary token (A49):** a criação do token web foi tentada em 12/12/2026
-pelo método padrão do programa (POST ao gerador do canarytokens.org), mas a
-rede desta célula interrompe a sessão nessa requisição (duas tentativas,
-sessão encerrada sem resposta) — evidência registrada no log de construção.
-Procedimento de um passo para plantar: gerar token do tipo "Web bug/URL" em
-canarytokens.org com o e-mail do mantenedor e colar a URL https resultante
-nesta seção e na seção Segurança do README. Nunca acessar a URL plantada.
+**Canary token (A49):** tripwire de detecção — https://canarytokens.com/images/keor86n4jmg0cjbnf5pb8e2n6/submit.aspx — PLANTADA 12/12/2026; se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento. Nunca acesse a URL plantada.
 
 
 ## Desenvolvimento
 
 ```bash
-pip install -r requirements-dev.txt
-pip install --no-deps -e .
+pip install --require-hashes -r requirements-dev.txt
+PYTHONPATH=src python -m pytest -q  # ou exporte PYTHONPATH=src
 ruff check . && ruff format --check .
 python -m pytest -q
 python scripts/console_check.py   # console silencioso (A39)

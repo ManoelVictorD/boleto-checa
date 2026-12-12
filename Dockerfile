@@ -36,14 +36,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # usado em runtime.
 RUN apk update \
     && apk upgrade --no-cache \
-    && pip install --no-cache-dir --upgrade pip setuptools \
-    && rm -rf /usr/local/lib/python3.12/ensurepip/_bundled \
-    && find /usr/local/lib/python3.12/site-packages -name "bom.cdx.json" -delete
+    && rm -rf /usr/local/lib/python3.12/ensurepip/_bundled
 
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# --require-hashes: só artefato com hash conferido entra na imagem
+# (Scorecard PinnedDependencies). Depois da instalação, pip e setuptools
+# são removidos: nada em runtime instala pacote, e as versões da imagem
+# base têm CVEs próprias que o Trivy reprova.
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt \
+    && python -m pip uninstall -y pip setuptools \
+    && find /usr/local/lib/python3.12/site-packages -name "bom.cdx.json" -delete
 
 COPY src/ ./src/
 COPY pyproject.toml README.md ./
