@@ -85,6 +85,42 @@ def classificar_chave(chave: str) -> tuple[str, bool]:
     return "desconhecida", False
 
 
+def _url_dinamica_hostil(url: str) -> str | None:
+    """Motivo se o endereço do Pix dinâmico é hostil (auditoria 13/12).
+
+    BR Code dinâmico é https implícito (sem esquema) num domínio do
+    recebedor/PSP. http://, usuário/senha antes do @ (o host real é o que
+    vem depois), IP literal, localhost/rede interna e host sem domínio
+    não são endereço de cobrança legítimo — o banco consultaria um
+    servidor qualquer e o recebedor só apareceria depois.
+    """
+    resto = url
+    if "://" in url:
+        esquema, resto = url.split("://", 1)
+        if esquema.lower() != "https":
+            return f"o endereço usa {esquema.lower()}:// em vez de https"
+    autoridade = re.split(r"[/?#]", resto, maxsplit=1)[0]
+    if "@" in autoridade:
+        return "o endereço traz usuário/senha antes do @ (o site real é o que vem depois)"
+    host = autoridade
+    if host.startswith("["):
+        return "o endereço é um IP literal, não um domínio"
+    if ":" in host:
+        host, _, porta = host.rpartition(":")
+        if not porta.isdigit() or int(porta) != 443:
+            return "o endereço usa porta fora do padrão https (443)"
+    host = host.lower().rstrip(".")
+    if not host or "." not in host:
+        return "o endereço não traz um domínio completo"
+    if re.fullmatch(r"[0-9]{1,3}(\.[0-9]{1,3}){3}", host) or re.fullmatch(r"0[xX][0-9a-fA-F]+", host):
+        return "o endereço é um IP literal, não um domínio"
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal", ".lan", ".home")):
+        return "o endereço aponta para rede interna/localhost"
+    if not re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+", host):
+        return "o domínio do endereço tem formato estranho"
+    return None
+
+
 def _achado_obrigatorio(campo: str, detalhe: str) -> Achado:
     return Achado(
         "campo_obrigatorio",
@@ -244,6 +280,19 @@ def analisar_pix(codigo: str, contexto: dict | None = None) -> Resultado:
     tipo_chave, doc_ok = classificar_chave(chave) if chave else ("ausente", False)
 
     if url_dinamica and not chave:
+        motivo_hostil = _url_dinamica_hostil(url_dinamica)
+        if motivo_hostil:
+            achados.append(
+                Achado(
+                    "dinamico_hostil",
+                    "perigo",
+                    "Endereço do Pix dinâmico é hostil",
+                    f"Não pague: {motivo_hostil}. Cobrança dinâmica legítima mora "
+                    "num domínio https do recebedor ou do banco dele — endereço "
+                    "assim é montado para o recebedor real só aparecer depois.",
+                    45,
+                )
+            )
         achados.append(
             Achado(
                 "dinamico",
@@ -285,6 +334,38 @@ def analisar_pix(codigo: str, contexto: dict | None = None) -> Resultado:
                     f"{tributo.upper()} é pago ao Estado/prefeitura, nunca a uma pessoa. "
                     "Chave CPF aqui é golpe quase certo.",
                     55,
+                )
+            )
+        elif tipo_chave in ("e-mail", "telefone"):
+            # Auditoria 13/12: nome de órgão é texto livre do golpista;
+            # chave pessoal (e-mail/telefone) para tributo é o mesmo
+            # golpe do CPF — órgão cobra em CNPJ identificável.
+            achados.append(
+                Achado(
+                    "chave_pessoal_tributo",
+                    "perigo",
+                    f"Tributo cobrado em chave {tipo_chave} pessoal",
+                    f"{tributo.upper()} é pago ao Estado/prefeitura, nunca a uma "
+                    f"pessoa. Chave {tipo_chave} aqui é golpe quase certo, mesmo "
+                    "com nome de órgão escrito no código — o nome é texto livre "
+                    "de quem montou o Pix.",
+                    55,
+                )
+            )
+        elif tipo_chave == "CNPJ" and doc_ok and not str(contexto.get("recebedor_esperado", "")).strip():
+            # CNPJ qualquer + nome de órgão forjado não pode sair só com
+            # crc_ok (auditoria 13/12): sinaliza para conferir o CNPJ na
+            # tela do banco contra o órgão esperado.
+            achados.append(
+                Achado(
+                    "cnpj_tributo_conferir",
+                    "atencao",
+                    "Confira se o CNPJ da chave é mesmo o do órgão",
+                    "O nome do recebedor é texto livre de quem gerou o código e "
+                    "não prova nada. Na tela de confirmação do banco, o CNPJ "
+                    f"tem que ser o do órgão que cobra o {tributo.upper()} — "
+                    "qualquer outro CNPJ é golpe com nome forjado.",
+                    15,
                 )
             )
         elif tipo_chave == "aleatória (EVP)":

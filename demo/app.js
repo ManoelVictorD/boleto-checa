@@ -109,6 +109,24 @@ function classificarChave(chave){
   return["desconhecida",false];
 }
 
+function urlDinamicaHostil(url){
+  let resto=url;
+  const sep=url.indexOf("://");
+  if(sep>=0){const esquema=url.slice(0,sep).toLowerCase();resto=url.slice(sep+3);
+    if(esquema!=="https")return "o endereço usa "+esquema+":// em vez de https";}
+  const autoridade=resto.split(/[/?#]/)[0];
+  if(autoridade.includes("@"))return "o endereço traz usuário/senha antes do @ (o site real é o que vem depois)";
+  let host=autoridade;
+  if(host.startsWith("["))return "o endereço é um IP literal, não um domínio";
+  if(host.includes(":")){const i=host.lastIndexOf(":");const porta=host.slice(i+1);host=host.slice(0,i);
+    if(!/^\d+$/.test(porta)||Number(porta)!==443)return "o endereço usa porta fora do padrão https (443)";}
+  host=host.toLowerCase().replace(/\.+$/,"");
+  if(!host||!host.includes("."))return "o endereço não traz um domínio completo";
+  if(/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(host)||/^0[xX][0-9a-fA-F]+$/.test(host))return "o endereço é um IP literal, não um domínio";
+  if(host==="localhost"||/\.(localhost|local|internal|lan|home)$/.test(host))return "o endereço aponta para rede interna/localhost";
+  if(!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(host))return "o domínio do endereço tem formato estranho";
+  return null;
+}
 function analisarPix(texto,tributo){
   tributo=String(tributo||"").trim().toLowerCase();
   const campos=lerTlv(texto);
@@ -139,11 +157,15 @@ function analisarPix(texto,tributo){
   if(txid&&!/^(\*\*\*|[A-Za-z0-9]{1,25})$/.test(txid))achados.push(achado("txid_estranho","atencao","Identificador (txid) fora do padrão","Txid legítimo usa só letras e números (até 25) ou '***'.",15));
   const classe=chave?classificarChave(chave):["ausente",false];
   const tipoChave=classe[0],docOk=classe[1];
+  if(urlDinamica&&!chave){const motivoHostil=urlDinamicaHostil(urlDinamica);
+    if(motivoHostil)achados.push(achado("dinamico_hostil","perigo","Endereço do Pix dinâmico é hostil","Não pague: "+motivoHostil+". Cobrança dinâmica legítima mora num domínio https do recebedor ou do banco dele — endereço assim é montado para o recebedor real só aparecer depois.",45));}
   if(urlDinamica&&!chave)achados.push(achado("dinamico","atencao","Pix dinâmico (cobrança via endereço externo)","O recebedor só aparece depois que o banco consulta o endereço do código. Confira nome e CNPJ na tela de confirmação antes de concluir.",15));
   if(chave&&tipoChave==="desconhecida")achados.push(achado("chave_estranha","perigo","Chave Pix em formato estranho","A chave não é CPF, CNPJ, e-mail, telefone nem chave aleatória válida.",40));
   if(chave&&(tipoChave==="CPF"||tipoChave==="CNPJ")&&!docOk)achados.push(achado("documento_invalido","perigo","O "+tipoChave+" da chave não é válido","Os dígitos de conferência do documento não fecham — chave montada à mão.",45));
   if(tributo==="ipva"||tributo==="iptu"){
     if(tipoChave==="CPF")achados.push(achado("cpf_tributo","perigo","Tributo cobrado em chave CPF de pessoa física",tributo.toUpperCase()+" é pago ao Estado/prefeitura, nunca a uma pessoa. Chave CPF aqui é golpe quase certo.",55));
+    else if(tipoChave==="e-mail"||tipoChave==="telefone")achados.push(achado("chave_pessoal_tributo","perigo","Tributo cobrado em chave "+tipoChave+" pessoal",tributo.toUpperCase()+" é pago ao Estado/prefeitura, nunca a uma pessoa. Chave "+tipoChave+" aqui é golpe quase certo, mesmo com nome de órgão escrito no código — o nome é texto livre de quem montou o Pix.",55));
+    else if(tipoChave==="CNPJ"&&docOk)achados.push(achado("cnpj_tributo_conferir","atencao","Confira se o CNPJ da chave é mesmo o do órgão","O nome do recebedor é texto livre de quem gerou o código e não prova nada. Na tela de confirmação do banco, o CNPJ tem que ser o do órgão que cobra o "+tributo.toUpperCase()+" — qualquer outro CNPJ é golpe com nome forjado.",15));
     else if(tipoChave==="aleatória (EVP)")achados.push(achado("evp_tributo","atencao","Chave aleatória para tributo","Órgãos públicos costumam cobrar com chave CNPJ identificável. Confira o recebedor na tela do banco: tem que ser o órgão.",25));
     const nomeNorm=semAcento(nome).toUpperCase();
     if(nome&&!TERMOS_ORGAO.some(function(t){return nomeNorm.includes(t);}))

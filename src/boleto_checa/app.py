@@ -179,7 +179,11 @@ class ProtecoesMiddleware:
             except (ValueError, AttributeError):
                 custo = 1
         cliente = (scope.get("client") or ("desconhecido",))[0]
-        if not self.limite.permitir(str(cliente), custo):
+        # /health fora do rate limit (auditoria 13/12): health check do
+        # orquestrador não pode morrer junto numa rajada do mesmo IP.
+        # O teto de corpo acima continua valendo para ele.
+        eh_health = scope.get("path") == "/health" and scope.get("method") == "GET"
+        if not eh_health and not self.limite.permitir(str(cliente), custo):
             await self._responder(send, 429, "muitas verificações; aguarde um minuto")
             return
         entregue = False

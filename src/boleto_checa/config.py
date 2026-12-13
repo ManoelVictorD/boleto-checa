@@ -50,8 +50,9 @@ class Config:
         if ambiente is None:
             raise RuntimeError(f"BOLETO_ENV desconhecido: {ambiente_bruto!r} (use dev ou prod).")
         api_key = os.environ.get("BOLETO_API_KEY", "").strip()
-        if api_key and len(api_key) < 16:
-            raise RuntimeError("BOLETO_API_KEY muito curta (mínimo 16 caracteres).")
+        # Mínimo 32, igual aos outros projetos (auditoria 13/12).
+        if api_key and len(api_key) < 32:
+            raise RuntimeError("BOLETO_API_KEY muito curta (mínimo 32 caracteres).")
         if ambiente == "prod" and not api_key:
             raise RuntimeError(
                 "BOLETO_ENV=prod exige BOLETO_API_KEY (fail-closed: API pública "
