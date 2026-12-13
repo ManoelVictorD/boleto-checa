@@ -156,10 +156,15 @@ def test_pix_nome_longo_e_txid_estranho_alertam_sem_travar_sozinhos() -> None:
     corpo = (
         "000201"
         + f"26{len(conta):02d}{conta}"
-        + "52040000" + "5303986" + "540510.00" + "5802BR"
-        + "5926" + "N" * 26  # nome acima dos 25 do padrão
+        + "52040000"
+        + "5303986"
+        + "540510.00"
+        + "5802BR"
+        + "5926"
+        + "N" * 26  # nome acima dos 25 do padrão
         + "6006CIDADE"
-        + "6210" + "0506tx!id#"
+        + "6210"
+        + "0506tx!id#"
     )
     resultado = analisar_pix(_com_crc(corpo))
     codigos = {a.codigo for a in resultado.achados}
@@ -188,9 +193,7 @@ def test_valor_esperado_tolerancia_de_um_centavo() -> None:
 
 def test_recebedor_cortado_no_limite_do_pix_confere() -> None:
     # Nome cortado em 25 caracteres cobre >= 2/3 dos tokens: confere.
-    resultado = verificar(
-        PIX_ORGAO, {"recebedor_esperado": "SECRETARIA DA FAZENDA ESTADUAL"}
-    )
+    resultado = verificar(PIX_ORGAO, {"recebedor_esperado": "SECRETARIA DA FAZENDA ESTADUAL"})
     assert not any(a.codigo == "recebedor_divergente" for a in resultado.achados)
     divergente = verificar(PIX_ORGAO, {"recebedor_esperado": "PREFEITURA MUNICIPAL"})
     assert any(a.codigo == "recebedor_divergente" for a in divergente.achados)

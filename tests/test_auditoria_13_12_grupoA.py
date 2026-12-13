@@ -19,19 +19,22 @@ def _pix_dinamico(url: str) -> str:
         return f"{tag}{len(valor):02d}{valor}"
 
     conta = tlv("00", "br.gov.bcb.pix") + tlv("25", url)
-    corpo = "".join(
-        [
-            tlv("00", "01"),
-            tlv("26", conta),
-            tlv("52", "0000"),
-            tlv("53", "986"),
-            tlv("54", "987.65"),
-            tlv("58", "BR"),
-            tlv("59", "SEFAZ MG"),
-            tlv("60", "BELO HORIZONTE"),
-            tlv("62", tlv("05", "IPVA2027")),
-        ]
-    ) + "6304"
+    corpo = (
+        "".join(
+            [
+                tlv("00", "01"),
+                tlv("26", conta),
+                tlv("52", "0000"),
+                tlv("53", "986"),
+                tlv("54", "987.65"),
+                tlv("58", "BR"),
+                tlv("59", "SEFAZ MG"),
+                tlv("60", "BELO HORIZONTE"),
+                tlv("62", tlv("05", "IPVA2027")),
+            ]
+        )
+        + "6304"
+    )
     return corpo + crc16_ccitt(corpo)
 
 
