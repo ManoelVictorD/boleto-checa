@@ -112,7 +112,9 @@ def _url_dinamica_hostil(url: str) -> str | None:
     host = host.lower().rstrip(".")
     if not host or "." not in host:
         return "o endereço não traz um domínio completo"
-    if re.fullmatch(r"[0-9]{1,3}(\.[0-9]{1,3}){3}", host) or re.fullmatch(r"0[xX][0-9a-fA-F]+", host):
+    if re.fullmatch(r"[0-9]{1,3}(\.[0-9]{1,3}){3}", host) or re.fullmatch(
+        r"0[xX][0-9a-fA-F]+", host
+    ):
         return "o endereço é um IP literal, não um domínio"
     if host == "localhost" or host.endswith((".localhost", ".local", ".internal", ".lan", ".home")):
         return "o endereço aponta para rede interna/localhost"
@@ -352,7 +354,11 @@ def analisar_pix(codigo: str, contexto: dict | None = None) -> Resultado:
                     55,
                 )
             )
-        elif tipo_chave == "CNPJ" and doc_ok and not str(contexto.get("recebedor_esperado", "")).strip():
+        elif (
+            tipo_chave == "CNPJ"
+            and doc_ok
+            and not str(contexto.get("recebedor_esperado", "")).strip()
+        ):
             # CNPJ qualquer + nome de órgão forjado não pode sair só com
             # crc_ok (auditoria 13/12): sinaliza para conferir o CNPJ na
             # tela do banco contra o órgão esperado.
