@@ -8,7 +8,9 @@ numéricos param a subida com erro claro, nunca viram valor silencioso.
 
 from __future__ import annotations
 
+import math
 import os
+from collections import Counter
 from dataclasses import dataclass
 
 _AMBIENTES = {
@@ -50,9 +52,14 @@ class Config:
         if ambiente is None:
             raise RuntimeError(f"BOLETO_ENV desconhecido: {ambiente_bruto!r} (use dev ou prod).")
         api_key = os.environ.get("BOLETO_API_KEY", "").strip()
-        # Mínimo 32, igual aos outros projetos (auditoria 13/12).
-        if api_key and len(api_key) < 32:
-            raise RuntimeError("BOLETO_API_KEY muito curta (mínimo 32 caracteres).")
+        # Força mínima (15/12): comprimento não basta — chave repetida
+        # ("aaaa…") tem entropia ~0. Exige >=32, >=12 distintos, sem
+        # espaços e entropia de Shannon estimada >=128 bits.
+        if api_key:
+            contagem = Counter(api_key)
+            entropia = -sum((n / len(api_key)) * math.log2(n / len(api_key)) for n in contagem.values()) * len(api_key) if api_key else 0
+            if len(api_key) < 32 or len(contagem) < 12 or any(c.isspace() for c in api_key) or entropia < 128:
+                raise RuntimeError("BOLETO_API_KEY fraca: use 32+ caracteres aleatórios (secrets.token_urlsafe(32)).")
         if ambiente == "prod" and not api_key:
             raise RuntimeError(
                 "BOLETO_ENV=prod exige BOLETO_API_KEY (fail-closed: API pública "

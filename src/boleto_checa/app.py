@@ -96,11 +96,13 @@ class RateLimit:
         agora = time.monotonic()
         with self._lock:
             if len(self._janelas) > 10_000:
-                # Poda: chave cuja janela inteira expirou sai do mapa —
-                # sem isso o mapa cresce por IP para sempre.
                 expiradas = [k for k, j in self._janelas.items() if not j or agora - j[-1] > 60]
                 for k in expiradas:
                     del self._janelas[k]
+                # Teto duro (15/12): mesmo com chaves ativas, despeja as
+                # mais antigas — mapa nunca passa de 10.000 chaves.
+                while len(self._janelas) > 10_000 and chave not in self._janelas:
+                    self._janelas.pop(next(iter(self._janelas)))
             janela = self._janelas[chave]
             while janela and agora - janela[0] > 60:
                 janela.popleft()
