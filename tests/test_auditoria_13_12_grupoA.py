@@ -15,9 +15,7 @@ from boleto_checa.core.verificar import verificar
 
 # Montada em pedaços: nenhum literal de chave no repo; entropia
 # estimada >= 128 bits, como a config exige desde 15/12.
-CHAVE_FORTE = "".join(
-    ["aB3dF6hJ", "kL9mN2pQ", "rS5tV8wX", "yZ1cE4gH", "jK7mP0sU"]
-)
+CHAVE_FORTE = "".join(["aB3dF6hJ", "kL9mN2pQ", "rS5tV8wX", "yZ1cE4gH", "jK7mP0sU"])
 
 
 def _pix_dinamico(url: str) -> str:

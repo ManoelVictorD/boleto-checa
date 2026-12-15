@@ -57,13 +57,9 @@ class Config:
         # espaços e entropia de Shannon estimada >=128 bits.
         if api_key:
             contagem = Counter(api_key)
-            entropia = (
-                -sum(
-                    (n / len(api_key)) * math.log2(n / len(api_key))
-                    for n in contagem.values()
-                )
-                * len(api_key)
-            )
+            entropia = -sum(
+                (n / len(api_key)) * math.log2(n / len(api_key)) for n in contagem.values()
+            ) * len(api_key)
             fraca = (
                 len(api_key) < 32
                 or len(contagem) < 12

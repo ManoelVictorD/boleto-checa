@@ -226,9 +226,7 @@ def test_config_ambientes_e_docs_variantes(monkeypatch: pytest.MonkeyPatch) -> N
         monkeypatch.setenv("BOLETO_ENV", bruto)
         # Chave forte montada em pedaços (entropia >= 128 bits, 15/12);
         # "x" * 32 é recusada pela entropia, nenhum literal de chave aqui.
-        chave_forte = "".join(
-            ["aB3dF6hJ", "kL9mN2pQ", "rS5tV8wX", "yZ1cE4gH", "jK7mP0sU"]
-        )
+        chave_forte = "".join(["aB3dF6hJ", "kL9mN2pQ", "rS5tV8wX", "yZ1cE4gH", "jK7mP0sU"])
         monkeypatch.setenv("BOLETO_API_KEY", chave_forte)
         assert Config.do_ambiente().ambiente == esperado
     monkeypatch.setenv("BOLETO_ENV", "staging")
