@@ -57,9 +57,24 @@ class Config:
         # espaços e entropia de Shannon estimada >=128 bits.
         if api_key:
             contagem = Counter(api_key)
-            entropia = -sum((n / len(api_key)) * math.log2(n / len(api_key)) for n in contagem.values()) * len(api_key) if api_key else 0
-            if len(api_key) < 32 or len(contagem) < 12 or any(c.isspace() for c in api_key) or entropia < 128:
-                raise RuntimeError("BOLETO_API_KEY fraca: use 32+ caracteres aleatórios (secrets.token_urlsafe(32)).")
+            entropia = (
+                -sum(
+                    (n / len(api_key)) * math.log2(n / len(api_key))
+                    for n in contagem.values()
+                )
+                * len(api_key)
+            )
+            fraca = (
+                len(api_key) < 32
+                or len(contagem) < 12
+                or any(c.isspace() for c in api_key)
+                or entropia < 128
+            )
+            if fraca:
+                raise RuntimeError(
+                    "BOLETO_API_KEY fraca: use 32+ caracteres aleatórios "
+                    "(secrets.token_urlsafe(32))."
+                )
         if ambiente == "prod" and not api_key:
             raise RuntimeError(
                 "BOLETO_ENV=prod exige BOLETO_API_KEY (fail-closed: API pública "

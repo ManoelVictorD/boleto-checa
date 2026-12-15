@@ -13,6 +13,12 @@ from boleto_checa.core.digitos import crc16_ccitt
 from boleto_checa.core.pix import gerar_pix
 from boleto_checa.core.verificar import verificar
 
+# Montada em pedaços: nenhum literal de chave no repo; entropia
+# estimada >= 128 bits, como a config exige desde 15/12.
+CHAVE_FORTE = "".join(
+    ["aB3dF6hJ", "kL9mN2pQ", "rS5tV8wX", "yZ1cE4gH", "jK7mP0sU"]
+)
+
 
 def _pix_dinamico(url: str) -> str:
     def tlv(tag: str, valor: str) -> str:
@@ -86,8 +92,12 @@ def test_chave_api_minima_32(monkeypatch):
     monkeypatch.setenv("BOLETO_API_KEY", "x" * 31)
     with pytest.raises(RuntimeError, match="32"):
         Config.do_ambiente()
+    # 32 repetidos têm entropia ~0: comprimento não basta (15/12).
     monkeypatch.setenv("BOLETO_API_KEY", "x" * 32)
-    assert Config.do_ambiente().api_key == "x" * 32
+    with pytest.raises(RuntimeError, match="fraca"):
+        Config.do_ambiente()
+    monkeypatch.setenv("BOLETO_API_KEY", CHAVE_FORTE)
+    assert Config.do_ambiente().api_key == CHAVE_FORTE
 
 
 def test_health_fora_do_rate_limit():

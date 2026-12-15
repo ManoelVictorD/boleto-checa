@@ -224,7 +224,12 @@ def test_iptu_em_segmento_de_energia_e_boleto_bancario_para_tributo() -> None:
 def test_config_ambientes_e_docs_variantes(monkeypatch: pytest.MonkeyPatch) -> None:
     for bruto, esperado in [("development", "dev"), ("PRODUÇÃO", "prod"), (" dev ", "dev")]:
         monkeypatch.setenv("BOLETO_ENV", bruto)
-        monkeypatch.setenv("BOLETO_API_KEY", "x" * 32)
+        # Chave forte montada em pedaços (entropia >= 128 bits, 15/12);
+        # "x" * 32 é recusada pela entropia, nenhum literal de chave aqui.
+        chave_forte = "".join(
+            ["aB3dF6hJ", "kL9mN2pQ", "rS5tV8wX", "yZ1cE4gH", "jK7mP0sU"]
+        )
+        monkeypatch.setenv("BOLETO_API_KEY", chave_forte)
         assert Config.do_ambiente().ambiente == esperado
     monkeypatch.setenv("BOLETO_ENV", "staging")
     with pytest.raises(RuntimeError):
