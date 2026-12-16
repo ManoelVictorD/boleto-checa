@@ -35,7 +35,7 @@ body {
 .contadores { display: flex; gap: 1.4rem; text-align: center; }
 .contadores strong { display: block; font-size: 1.5rem; }
 .contadores span { font-size: .8rem; color: var(--tinta-suave); text-transform: uppercase; letter-spacing: .08em; }
-main { max-width: 1080px; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2rem) 3rem; }
+main { max-width: 1240px; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2rem) 3rem; }
 .guia {
   background: var(--papel-claro); border: 1.5px solid var(--tinta);
   box-shadow: 6px 6px 0 rgba(43,33,24,.18); padding: clamp(1rem, 3vw, 2rem);

@@ -310,4 +310,13 @@ fetch("demo-data.json").then(function(r){return r.json();}).then(function(dados)
     });
     caixa.appendChild(botao);
   });
+  // Abertura com o primeiro exemplo fictício já conferido: a página não
+  // abre com a metade inferior vazia nem com resultado oculto (auditoria
+  // de design 16/12/2026). É exemplo declarado; colar o próprio código
+  // e conferir substitui o resultado na hora.
+  if (dados.exemplos.length) {
+    el("codigo").value = dados.exemplos[0].codigo;
+    el("tributo").value = dados.exemplos[0].tributo;
+    conferir();
+  }
 }).catch(function(){ /* exemplos são opcionais; a conferência manual segue funcionando */ });
