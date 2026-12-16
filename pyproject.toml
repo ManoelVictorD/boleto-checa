@@ -48,3 +48,11 @@ ignore = ["S110", "S603", "S607"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["src/boleto_checa"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 91
+show_missing = true
