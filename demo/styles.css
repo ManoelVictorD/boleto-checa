@@ -26,7 +26,7 @@ body {
 }
 .marca { display: flex; align-items: center; gap: .9rem; }
 .selo {
-  width: 3rem; height: 3rem; border: 3px solid var(--verde-cedula); border-radius: 50%;
+  width: 3rem; height: 3rem; flex: 0 0 3rem; aspect-ratio: 1; border: 3px solid var(--verde-cedula); border-radius: 50%;
   color: var(--verde-cedula); display: grid; place-items: center;
   font-size: 1.6rem; font-weight: bold; transform: rotate(-8deg);
 }
@@ -99,4 +99,17 @@ a { color: var(--verde-cedula); }
 @media (max-width: 760px) {
   .linha-opcoes, .colunas, .explicacao { grid-template-columns: 1fr; }
   .resultado-topo { flex-direction: column-reverse; }
+}
+
+/* Estado carregando (A95): skeleton com altura reservada, sem layout
+   shift; removido pelo script assim que a interface monta. */
+.estado-carregando { display: grid; gap: 10px; padding: 18px; margin: 0 0 16px;
+  border: 1px solid rgba(127,127,127,.35); border-radius: 12px; }
+.estado-carregando p { margin: 0; font-weight: 600; }
+.estado-carregando .skeleton { height: 14px; border-radius: 7px;
+  background: rgba(127,127,127,.28); animation: estado-pulso 1.2s ease-in-out infinite; }
+.estado-carregando .skeleton.curta { width: 55%; }
+@keyframes estado-pulso { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .estado-carregando .skeleton { animation: none; }
 }

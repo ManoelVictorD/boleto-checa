@@ -46,6 +46,7 @@ jobs:
       - run: pip install --require-hashes -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
+      - run: mypy src
       - run: |
           python -m coverage run -m pytest -q
           python -m coverage report
@@ -309,3 +310,35 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: node scripts/performance-budget.mjs
+
+  qa-visual:
+    name: QA visual (axe + console zero + screenshot 3 viewports)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: tools-elevacao/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools-elevacao
+      - name: Confirmar Chrome pré-instalado no runner
+        run: |
+          command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }
+      - name: QA visual (axe critical/serious, console zero, baseline 1440/768/390, estados)
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/qa-visual.mjs
+      - name: Publicar screenshots atuais em falha (revisão de baseline)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qa-visual-actual
+          path: visual-actual/
+          if-no-files-found: ignore

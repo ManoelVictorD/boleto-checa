@@ -1,0 +1,7 @@
+{
+  "serve": "demo",
+  "base": "/",
+  "tools": "tools-elevacao",
+  "maxDiff": 0.08,
+  "estados": "boleto-checa"
+}

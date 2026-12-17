@@ -300,6 +300,7 @@ function conferir(){
   mostrar(verificar(el("codigo").value,el("tributo").value,el("valor-esperado").value));
 }
 el("botao-conferir").addEventListener("click",conferir);
+function removerCarregando(){const n=el("estado-carregando");if(n)n.remove();}
 fetch("demo-data.json").then(function(r){return r.json();}).then(function(dados){
   const caixa=el("lista-exemplos");
   dados.exemplos.forEach(function(ex){
@@ -319,4 +320,5 @@ fetch("demo-data.json").then(function(r){return r.json();}).then(function(dados)
     el("tributo").value = dados.exemplos[0].tributo;
     conferir();
   }
-}).catch(function(){ /* exemplos são opcionais; a conferência manual segue funcionando */ });
+  removerCarregando();
+}).catch(function(){ removerCarregando(); /* exemplos são opcionais; a conferência manual segue funcionando */ });

@@ -56,3 +56,8 @@ branch = true
 [tool.coverage.report]
 fail_under = 91
 show_missing = true
+
+[tool.mypy]
+# Higiene A107: typecheck real no CI (mypy sobre src).
+ignore_missing_imports = true
+warn_unused_ignores = true
