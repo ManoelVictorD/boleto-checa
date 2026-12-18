@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
+import secrets
 import time
 from collections import defaultdict, deque
 from threading import Lock
@@ -121,6 +123,9 @@ _HEADERS_SEGURANCA = [
 ]
 
 
+_LOG = logging.getLogger("boleto_checa.http")
+
+
 class ProtecoesMiddleware:
     """Middleware ASGI puro: teto de corpo, rate limit e headers sempre.
 
@@ -197,8 +202,31 @@ class ProtecoesMiddleware:
             entregue = True
             return {"type": "http.request", "body": corpo, "more_body": False}
 
+        request_id = secrets.token_hex(8)
+        inicio = time.monotonic()
+
         async def send_com_headers(mensagem: dict[str, Any]) -> None:
             if mensagem["type"] == "http.response.start":
+                # Observabilidade (ESP-05/20): request-id + log JSON sem
+                # corpo, sem IP e sem codigo — nada de PII no log.
+                _LOG.info(
+                    json.dumps(
+                        {
+                            "request_id": request_id,
+                            "metodo": scope.get("method"),
+                            "rota": scope.get("path"),
+                            "status": mensagem.get("status"),
+                            "duracao_ms": round((time.monotonic() - inicio) * 1000, 1),
+                        }
+                    )
+                )
+                mensagem = {
+                    **mensagem,
+                    "headers": [
+                        *mensagem.get("headers", []),
+                        (b"x-request-id", request_id.encode()),
+                    ],
+                }
                 existentes = {k.lower() for k, _ in mensagem.get("headers", [])}
                 mensagem = {
                     **mensagem,
@@ -239,6 +267,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         resultado = verificar(codigo, contexto.model_dump())
         auditoria.registrar(codigo, resultado.tipo, resultado.veredito)
         return resultado.para_dict()
+
+    @app.get("/metrics")
+    def metrics() -> dict[str, Any]:
+        # Agregados apenas (RED): total e por veredito, sem evento individual.
+        return {"auditoria": auditoria.estatisticas()}
 
     @app.get("/health")
     def health() -> dict[str, str]:
