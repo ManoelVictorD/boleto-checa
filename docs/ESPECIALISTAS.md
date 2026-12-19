@@ -58,3 +58,5 @@ Evidência: baselines 1440/768/390 olhadas, folha de contato do grupo (desktop+m
 - Causa/correcao: wf-codeql-linguagens: matriz CodeQL com javascript-typescript, python (security-extended, build-mode none, category por linguagem).
 - Verificacao: diff conferido arquivo a arquivo, scripts alterados executados localmente quando aplicavel e CI no HEAD deste commit acompanhado ate concluir; alertas CodeQL nao-Scorecard abertos conferidos apos o run.
 - AUD-01..09: PASSA na ultima ocorrencia registrada (auditoria de 2026-12-19), sem regressao introduzida por esta correcao.
+
+- Correcao na mesma passada: alerta CodeQL novo js/file-system-race (#22) em scripts/performance-budget.mjs, revelado pela linguagem javascript-typescript na matriz; leitura do servidor local virou fd com fstatSync/O_NOFOLLOW, mesmo comportamento.
