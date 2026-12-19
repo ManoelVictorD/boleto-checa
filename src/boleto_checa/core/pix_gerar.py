@@ -9,6 +9,7 @@ _VALOR_RE = re.compile(r"^[0-9]{1,12}\.[0-9]{2}$")
 _VALOR_MAX = Decimal("999999999.99")
 _TXID_RE = re.compile(r"^(\*\*\*|[A-Za-z0-9]{1,25})$")
 
+
 def _tlv(tag: str, valor: str) -> str:
     if len(valor) > 99:
         raise ValueError(f"campo {tag} com {len(valor)} caracteres estoura o TLV (máx. 99)")

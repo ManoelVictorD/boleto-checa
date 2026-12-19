@@ -485,5 +485,4 @@ def analisar_pix(codigo: str, contexto: dict | None = None) -> Resultado:
     return fechar_veredito(resultado)
 
 
-
-from .pix_gerar import gerar_pix  # noqa: F401  (re-export)
+from .pix_gerar import gerar_pix  # noqa: E402,F401  (re-export)
