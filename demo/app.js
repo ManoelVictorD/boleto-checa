@@ -255,7 +255,7 @@ function verificar(codigo,tributo,valorEsperadoTxt){
 }
 
 /* ---------- interface ---------- */
-const contadores={total:0,alertas:0,bloqueados:0};
+const contadores={total:Number(el("contador-total").textContent)||0,alertas:Number(el("contador-alertas").textContent)||0,bloqueados:Number(el("contador-bloqueados").textContent)||0};
 function el(id){return document.getElementById(id);}
 function mostrar(resultado){
   el("resultado").hidden=false;
@@ -303,19 +303,25 @@ el("botao-conferir").addEventListener("click",conferir);
 function removerCarregando(){const n=el("estado-carregando");if(n)n.remove();}
 fetch("demo-data.json").then(function(r){return r.json();}).then(function(dados){
   const caixa=el("lista-exemplos");
-  dados.exemplos.forEach(function(ex){
-    const botao=document.createElement("button");
-    botao.type="button";botao.textContent=ex.rotulo;
+  // Botões já pré-renderizados no HTML (CLS AUD-04): só liga os eventos,
+  // sem duplicar nem expandir a lista após a pintura.
+  dados.exemplos.forEach(function(ex,indice){
+    let botao=caixa.querySelector('[data-exemplo="'+indice+'"]');
+    if(!botao){
+      botao=document.createElement("button");
+      botao.type="button";botao.textContent=ex.rotulo;
+      caixa.appendChild(botao);
+    }
     botao.addEventListener("click",function(){
       el("codigo").value=ex.codigo;el("tributo").value=ex.tributo;conferir();
     });
-    caixa.appendChild(botao);
   });
   // Abertura com o primeiro exemplo fictício já conferido: a página não
   // abre com a metade inferior vazia nem com resultado oculto (auditoria
   // de design 16/12/2026). É exemplo declarado; colar o próprio código
   // e conferir substitui o resultado na hora.
-  if (dados.exemplos.length) {
+  if (dados.exemplos.length && el("resultado").hidden) {
+    // Só confere na abertura se o resultado não veio pré-renderizado.
     el("codigo").value = dados.exemplos[0].codigo;
     el("tributo").value = dados.exemplos[0].tributo;
     conferir();

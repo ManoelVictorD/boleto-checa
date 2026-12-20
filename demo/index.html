@@ -26,14 +26,14 @@
     </div>
   </div>
   <div class="contadores" aria-label="Verificações nesta sessão">
-    <div><strong id="contador-total">0</strong><span>conferidos</span></div>
+    <div><strong id="contador-total">1</strong><span>conferidos</span></div>
     <div><strong id="contador-alertas">0</strong><span>com alerta</span></div>
     <div><strong id="contador-bloqueados">0</strong><span>não pague</span></div>
   </div>
 </header>
 
 <main id="conteudo">
-  <div class="estado-carregando" id="estado-carregando" role="status" aria-busy="true" aria-label="Carregando"><p>Carregando os exemplos de conferência…</p><div class="skeleton" aria-hidden="true"></div><div class="skeleton curta" aria-hidden="true"></div></div>
+  <!-- Estado inicial pré-renderizado (CLS AUD-04, 20/12/2026): exemplos e primeiro resultado já no HTML, sem skeleton que desloca. -->
   <section class="guia" aria-labelledby="titulo-conferir">
     <div class="guia-cabecalho">
       <h2 id="titulo-conferir">Guia de conferência</h2>
@@ -42,7 +42,7 @@
 
     <label class="rotulo" for="codigo">Cole a linha digitável ou o Pix copia e cola</label>
     <textarea id="codigo" rows="4" spellcheck="false" autocomplete="off"
-      placeholder="Ex.: 85650.00009 18765.012320 27001.234567 8 901234567898 — ou o código Pix que começa com 000201"></textarea>
+      placeholder="Ex.: 85650.00009 18765.012320 27001.234567 8 901234567898 — ou o código Pix que começa com 000201">856500000091876501232022700123456787901234567898</textarea>
 
     <div class="linha-opcoes">
       <div>
@@ -62,31 +62,31 @@
 
     <div class="exemplos">
       <span>Testar com exemplos fictícios:</span>
-      <div id="lista-exemplos"></div>
+      <div id="lista-exemplos"><button type="button" data-exemplo="0">Guia de IPVA bem-formada</button><button type="button" data-exemplo="1">Guia de IPTU bem-formada</button><button type="button" data-exemplo="2">Boleto bancário bem-formado</button><button type="button" data-exemplo="3">Pix de órgão (CNPJ)</button><button type="button" data-exemplo="4">Golpe: CPF cobrando IPVA</button><button type="button" data-exemplo="5">Boleto com dígito trocado</button></div>
     </div>
 
-    <div id="resultado" class="resultado" hidden>
+    <div id="resultado" class="resultado">
       <div class="resultado-topo">
         <div>
-          <p class="resultado-tipo" id="resultado-tipo"></p>
-          <p class="resultado-resumo" id="resultado-resumo"></p>
+          <p class="resultado-tipo" id="resultado-tipo">Guia de arrecadação</p>
+          <p class="resultado-resumo" id="resultado-resumo">Nenhum sinal de golpe foi encontrado na estrutura. Mesmo assim, na tela de confirmação do banco, confira se quem recebe é mesmo o órgão esperado: dígito verificador certo não garante que o recebedor é o verdadeiro.</p>
         </div>
-        <div class="carimbo" id="carimbo"></div>
+        <div class="carimbo ok" id="carimbo">Confira e pague</div>
       </div>
       <div class="medidor" aria-hidden="true"><div id="medidor-preenchimento"></div></div>
-      <p class="medidor-rotulo">Risco estimado: <strong id="risco-texto"></strong></p>
+      <p class="medidor-rotulo">Risco estimado: <strong id="risco-texto">0/100</strong></p>
       <div class="colunas">
         <div>
           <h3>O que está dentro do código</h3>
-          <table id="tabela-campos"><tbody></tbody></table>
+          <table id="tabela-campos"><tbody><tr><td>Tipo</td><td>Guia de arrecadação (órgão/concessionária)</td></tr><tr><td>Segmento</td><td>5 — Órgãos governamentais (IPVA, multas e taxas)</td></tr><tr><td>Valor</td><td>R$ 987,65</td></tr><tr><td>Código do órgão/empresa</td><td>0123</td></tr><tr><td>Código de barras</td><td>85650000009876501232027001234567890123456789</td></tr></tbody></table>
         </div>
         <div>
           <h3>Sinais encontrados</h3>
-          <ul id="lista-achados" class="achados"></ul>
+          <ul id="lista-achados" class="achados"><li class="ok"><strong>Todos os dígitos verificadores fecham</strong>Estrutura correta de guia de arrecadação. Ainda assim, confira quem recebe na tela do banco — dígito certo não garante recebedor certo.</li></ul>
         </div>
       </div>
       <h3>Antes de confirmar no banco</h3>
-      <ol id="lista-passos" class="passos"></ol>
+      <ol id="lista-passos" class="passos"><li>Abra o aplicativo do seu banco e leia o código por lá (não pague por link recebido).</li><li>Na tela de confirmação, leia o nome e o CNPJ de quem vai receber o dinheiro.</li><li>Compare o valor e o vencimento com o documento oficial (site do Detran/SEFAZ ou da prefeitura).</li><li>Se qualquer dado divergir, cancele e gere a guia de novo no site oficial — nunca pelo link da mensagem.</li></ol>
     </div>
   </section>
 

@@ -1,9 +1,10 @@
 """Estados da UI (A95): carregando/vazio/erro reais e testados.
 
-Contrato sobre os arquivos reais da interface: o skeleton de
-carregando nasce no HTML (role=status, aria-busy, altura reservada),
-o script o remove ao montar, o estado vazio orienta a próxima ação e
-o erro é anunciado com recuperação — nunca tela em branco.
+Contrato sobre os arquivos reais da interface: o estado inicial
+(exemplos e primeiro resultado) nasce pré-renderizado no HTML
+(CLS AUD-04, 20/12/2026 — skeleton removido deslocava o conteúdo),
+o estado vazio orienta a próxima ação e o erro é anunciado com
+recuperação — nunca tela em branco.
 """
 
 import pathlib
@@ -14,12 +15,21 @@ JS = (RAIZ / "demo/app.js").read_text(encoding="utf-8")
 CSS = (RAIZ / "demo/styles.css").read_text(encoding="utf-8")
 
 
-def test_estado_carregando_skeleton_acessivel_e_removido_ao_montar():
-    assert 'id="estado-carregando"' in HTML
-    assert 'role="status"' in HTML and 'aria-busy="true"' in HTML
-    assert "Carregando" in HTML
-    assert ".estado-carregando" in CSS and "prefers-reduced-motion" in CSS
-    assert "estado-carregando" in JS and "remove()" in JS
+def test_sem_skeleton_inicial_que_desloca_o_conteudo():
+    # CLS AUD-04 (20/12/2026): skeleton removido + resultado expandido
+    # após a pintura deslocava guia/explicação (CLS local 0,272 desktop).
+    assert 'id="estado-carregando"' not in HTML
+
+
+def test_cls_aud04_estado_inicial_pre_renderizado():
+    assert HTML.count("data-exemplo=") == 6
+    assert '<div id="resultado" class="resultado">' in HTML
+    assert "Guia de arrecadação" in HTML
+    assert '<strong id="contador-total">1</strong>' in HTML
+    assert 'style="' not in HTML  # CSP style-src 'self' bloqueia inline
+    # JS liga os botões pré-renderizados sem duplicar e só confere na
+    # abertura se o resultado não veio pré-renderizado.
+    assert "data-exemplo" in JS and 'el("resultado").hidden' in JS
 
 
 def test_estado_vazio_orienta_proxima_acao():

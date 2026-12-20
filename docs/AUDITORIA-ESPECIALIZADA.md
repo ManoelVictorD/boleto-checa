@@ -81,3 +81,28 @@ Evidência: baselines 1440/768/390 olhadas, folha de contato do grupo (desktop+m
 - AUD-01..09: PASSA na ultima ocorrencia registrada (auditoria de 2026-12-19), sem regressao introduzida por esta correcao.
 
 - Correcao na mesma passada: alerta CodeQL novo js/file-system-race (#22) em scripts/performance-budget.mjs, revelado pela linguagem javascript-typescript na matriz; leitura do servidor local virou fd com fstatSync/O_NOFOLLOW, mesmo comportamento.
+
+## Auditoria especializada — confirmação CLS AUD-04 — 20/12/2026
+
+AUD-04 NÃO PASSA → corrigido na mesma passada. Confirmação servindo
+local sem interceptação (artefato `demo/` em 127.0.0.1, Playwright/
+Chromium headless, 3 repetições por viewport): desktop 1440×900 CLS
+0,272 e mobile 390×844 CLS 0,101, deslocando as seções guia e
+explicação. Causa raiz: os botões de exemplo e o resultado do
+primeiro exemplo só eram montados depois do `fetch` assíncrono de
+`demo-data.json`, expandindo `#resultado` (0 → 592 px no desktop)
+após a primeira pintura, e o skeleton "Carregando…" era removido na
+mesma inicialização. Correção na causa: exemplos (6 botões com
+`data-exemplo`), código do primeiro exemplo, resultado conferido e
+contador inicial pré-renderizados no `demo/index.html`; skeleton
+inicial removido; o JS só liga os eventos nos botões existentes sem
+duplicar, só confere na abertura se o resultado não veio
+pré-renderizado e os contadores partem do estado exibido. Regressão
+nomeada em `tests/test_estados_ui.py`
+(`test_cls_aud04_estado_inicial_pre_renderizado`). Re-verificação
+local sem interceptação: CLS 0,000 desktop e 0,000 mobile nas 3
+repetições, console zero, clique no exemplo de golpe exercitado
+(contador 1 → 2, carimbo "Não pague", sem duplicar botões), testes
+de estados/design da demo verdes. AUD-04 PASSA após correção;
+demais auditores sem alteração nesta frente (disciplinas A98–A106
+mantidas). A URL do canário A49 nunca foi acessada.
