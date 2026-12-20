@@ -103,6 +103,6 @@ nomeada em `tests/test_estados_ui.py`
 local sem interceptação: CLS 0,000 desktop e 0,000 mobile nas 3
 repetições, console zero, clique no exemplo de golpe exercitado
 (contador 1 → 2, carimbo "Não pague", sem duplicar botões), testes
-de estados/design da demo verdes. AUD-04 PASSA após correção;
+de estados/design da demo verdes. AUD-04 acessibilidade/performance PASSA após correção, evidência: CLS desktop 0,272 para 0,000 e mobile 0,101 para 0,000 (re-verificação local sem interceptação, 3 repetições por viewport, 20/12/2026, console zero), regressão em `tests/test_estados_ui.py` ("test_cls_aud04_estado_inicial_pre_renderizado");
 demais auditores sem alteração nesta frente (disciplinas A98–A106
 mantidas). A URL do canário A49 nunca foi acessada.
