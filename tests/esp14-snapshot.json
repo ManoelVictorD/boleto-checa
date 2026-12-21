@@ -1,0 +1,38 @@
+{
+ "repo": "boleto-checa",
+ "html": "demo/index.html",
+ "lang": "lang=\"pt-BR\"",
+ "ids": [
+  "botao-conferir",
+  "carimbo",
+  "codigo",
+  "contador-alertas",
+  "contador-bloqueados",
+  "contador-total",
+  "conteudo",
+  "lista-achados",
+  "lista-exemplos",
+  "lista-passos",
+  "medidor-preenchimento",
+  "resultado",
+  "resultado-resumo",
+  "resultado-tipo",
+  "risco-texto",
+  "tabela-campos",
+  "titulo-conferir",
+  "tributo",
+  "valor-esperado"
+ ],
+ "titulos": [
+  "h1:boleto-checa",
+  "h2:Guia de conferência",
+  "h3:O que está dentro do código",
+  "h3:Sinais encontrados",
+  "h3:Antes de confirmar no banco",
+  "h2:Por que dígito certo não basta",
+  "h2:O que esta conferência faz",
+  "h2:Para desenvolvedores"
+ ],
+ "gerado": "2026-12-21",
+ "nota": "snapshot estrutural ESP-14; atualizar so com revisao visual registrada"
+}
