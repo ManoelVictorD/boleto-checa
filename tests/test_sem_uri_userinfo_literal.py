@@ -16,9 +16,10 @@ URI_USERINFO_LITERAL = re.compile(
     "(?:" + "|".join(ESQUEMAS) + "):" + "//"
     + r"[^\s\x22\x27{}@/]+(?::[^\s\x22\x27{}@/]+)?@"
 )
-IGNORAR_DIR = {".git", "node_modules", "dist", "coverage", ".pio"}
+IGNORAR_DIR = {".git", "node_modules", "dist", "coverage", ".pio",
+               "__pycache__"}
 IGNORAR_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
-               ".woff", ".woff2", ".ttf", ".otf", ".pdf", ".zip", ".gz"}
+               ".woff", ".woff2", ".ttf", ".otf", ".pdf", ".zip", ".gz", ".pyc"}
 
 
 def test_padrao_pega_literal_antigo_e_ignora_partido():
