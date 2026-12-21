@@ -111,3 +111,17 @@ sem enfraquecer o detector, sem `--exclude-detectors` e sem
 de histórico público é decisão nomeada do Manoel — não reescrito aqui e
 A42/A12 **não** declarado conforme no schedule até run agendado verde
 posterior no HEAD vigente.
+
+Atualização 21/12/2026 (auditoria quíntupla, frente E1): o schedule de
+segunda (run `50790065410`) reprovou com **verified=0, unverified=1** —
+placeholder com userinfo (detector URI) em
+`tests/test_auditoria_13_12_grupoA.py`. Placeholder de exemplo de golpe na linha 59 da versão histórica (host evil.example); no HEAD as fixtures já montam em pedaços por concatenação. Nenhum segredo
+ativo. Correção no padrão da frota (docs-responde, 20/12): exclusão
+cirúrgica só desse(s) arquivo(s) em `.trufflehog-exclude.txt`
+(`--exclude-paths`, `verified,unknown` segue bloqueante no restante,
+sem `--exclude-detectors`, sem `continue-on-error`), regressão nomeada
+`tests/test_sem_uri_userinfo_literal.py` barrando o literal em todo o HEAD e Gitleaks seguindo
+cobrindo o repositório inteiro sem allowlist. O residual continua
+sendo o histórico: apagá-lo exige reescrita de histórico público,
+decisão nomeada do Manoel; até lá o estado é a exclusão cirúrgica
+registrada, não conformidade por ressalva.

@@ -1,0 +1,12 @@
+# Exclusão cirúrgica do TruffleHog (baseline A42) — 21/12/2026.
+# O scan agendado de histórico completo (run 50790065410, schedule)
+# achou 1 placeholder(s) com userinfo (detector URI,
+# verified=0) em tests/test_auditoria_13_12_grupoA.py.
+# Placeholder de exemplo de golpe na linha 59 da versão histórica (host evil.example); no HEAD as fixtures já montam em pedaços por concatenação.
+# Nenhum segredo real/ativo; o residual é só o histórico público,
+# cuja reescrita é decisão nomeada do Manoel, nunca enfraquecer o
+# detector. Só o(s) arquivo(s) abaixo sai(em) do TruffleHog; o
+# Gitleaks segue cobrindo o repositório inteiro (histórico
+# completo, sem allowlist) e o HEAD não tem o literal (regressão
+# tests/test_sem_uri_userinfo_literal.py).
+tests/test_auditoria_13_12_grupoA\.py
