@@ -60,3 +60,8 @@ Evidência: baselines 1440/768/390 olhadas, folha de contato do grupo (desktop+m
 - AUD-01..09: PASSA na ultima ocorrencia registrada (auditoria de 2026-12-19), sem regressao introduzida por esta correcao.
 
 - Correcao na mesma passada: alerta CodeQL novo js/file-system-race (#22) em scripts/performance-budget.mjs, revelado pela linguagem javascript-typescript na matriz; leitura do servidor local virou fd com fstatSync/O_NOFOLLOW, mesmo comportamento.
+
+## Passada ESP-18 e ESP-19 de 2026-12-23
+
+- ESP-18 Documentação e DX: PASSA nesta passada. Criado `llms.txt` na raiz com título, resumo coerente com o README e links só para arquivos existentes, conferidos um a um. Índice Diátaxis em `docs/DOCUMENTACAO.md` separando tutorial, guia de tarefa, referência e explicação sobre os documentos que existem, com modo ausente registrado quando for o caso, sem conteúdo inventado.
+- ESP-19 Release e supply chain: PASSA nesta passada no recorte conferido. `SECURITY.md` ganhou tabela de versões suportadas verdadeira para a versão real do repo (1.0.0), preservado o canal de reporte já existente. CHANGELOG conferido contra essa versão. Sem docs/RELEASE.md próprio até esta data: lacuna registrada, nenhum guia inventado.

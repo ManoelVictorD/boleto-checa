@@ -4,7 +4,8 @@
 
 | Versão | Suporte |
 |---|---|
-| 1.x | ✅ correções de segurança |
+| 1.0.x (atual: 1.0.0) | Sim, correções de segurança |
+| anteriores a 1.0.0 | Não |
 
 ## Como reportar uma vulnerabilidade
 

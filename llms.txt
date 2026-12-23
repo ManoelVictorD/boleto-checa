@@ -1,0 +1,38 @@
+# boleto-checa - confira antes de pagar
+
+> Demonstração ao vivo: https://manoelvictord.github.io/boleto-checa/
+
+Mapa da documentação deste repositório para leitores e agentes. Cada link aponta para um arquivo existente neste repo. O índice por modo de leitura fica em [docs/DOCUMENTACAO.md](docs/DOCUMENTACAO.md).
+
+## Tutorial
+
+- [README](README.md)
+
+## Guia de tarefa
+
+- [CONTRIBUTING](CONTRIBUTING.md)
+- [SUPPORT](SUPPORT.md)
+- [MOBILE](docs/MOBILE.md)
+- [ROLLBACK](docs/ROLLBACK.md)
+- [RUNBOOK](docs/RUNBOOK.md)
+
+## Referência
+
+- [CHANGELOG](CHANGELOG.md)
+- [SECURITY](SECURITY.md)
+- [PRIVACY](PRIVACY.md)
+- [CODE OF CONDUCT](CODE_OF_CONDUCT.md)
+- [DESIGN](docs/DESIGN.md)
+- [DICIONARIO DE DADOS](docs/DICIONARIO-DE-DADOS.md)
+- [MATRIZ TESTES](docs/MATRIZ-TESTES.md)
+- [SLO](docs/SLO.md)
+- [architecture](docs/architecture.md)
+
+## Explicação
+
+- [THREAT MODEL](THREAT-MODEL.md)
+- [INCIDENT RESPONSE](INCIDENT-RESPONSE.md)
+- [AUDITORIA ESPECIALIZADA](docs/AUDITORIA-ESPECIALIZADA.md)
+- [ESPECIALISTAS](docs/ESPECIALISTAS.md)
+- [PRODUTO](docs/PRODUTO.md)
+- [0001 registro de decisoes](docs/adr/0001-registro-de-decisoes.md)
