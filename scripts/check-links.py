@@ -172,7 +172,10 @@ def conferir_externo(url: str, timeout: float, tentativas: int):
                 else {"User-Agent": "check-links/1.0 (integridade de links)"},
             )
             try:
-                with urllib.request.urlopen(pedido, timeout=timeout) as resp:  # noqa: S310
+                # Esquema http/https validado na extração e URL vinda da
+                # documentação do próprio repositório: conferir o
+                # link externo é a finalidade desta ferramenta.
+                with urllib.request.urlopen(pedido, timeout=timeout) as resp:  # noqa: S310  # nosemgrep
                     return "ok", f"HTTP {resp.status} na tentativa {numero}"
             except urllib.error.HTTPError as erro:
                 ultimo = f"HTTP {erro.code} na tentativa {numero}"
