@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="boleto-checa: confira linha digitável de boleto, guia de IPVA/IPTU e Pix copia e cola antes de pagar.">
-<title>boleto-checa — confira antes de pagar</title>
+<title>boleto-checa: confira antes de pagar</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 <script src="frame-buster.js"></script>
 <link rel="stylesheet" href="elevacao-a11y.css">
-<meta property="og:title" content="boleto-checa — confira antes de pagar">
-<meta property="og:description" content="boleto-checa — confira antes de pagar">
+<meta property="og:title" content="boleto-checa: confira antes de pagar">
+<meta property="og:description" content="boleto-checa: confira antes de pagar">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 </head>
@@ -22,7 +22,7 @@
     <span class="selo" aria-hidden="true">✓</span>
     <div>
       <h1>boleto-checa</h1>
-      <p>Confira antes de pagar — IPVA, IPTU, boleto e Pix</p>
+      <p>Confira antes de pagar, IPVA, IPTU, boleto e Pix</p>
     </div>
   </div>
   <div class="contadores" aria-label="Verificações nesta sessão">
@@ -42,7 +42,7 @@
 
     <label class="rotulo" for="codigo">Cole a linha digitável ou o Pix copia e cola</label>
     <textarea id="codigo" rows="4" spellcheck="false" autocomplete="off"
-      placeholder="Ex.: 85650.00009 18765.012320 27001.234567 8 901234567898 — ou o código Pix que começa com 000201">856500000091876501232022700123456787901234567898</textarea>
+      placeholder="Ex.: 85650.00009 18765.012320 27001.234567 8 901234567898, ou o código Pix que começa com 000201">856500000091876501232022700123456787901234567898</textarea>
 
     <div class="linha-opcoes">
       <div>
@@ -78,15 +78,15 @@
       <div class="colunas">
         <div>
           <h3>O que está dentro do código</h3>
-          <table id="tabela-campos"><tbody><tr><td>Tipo</td><td>Guia de arrecadação (órgão/concessionária)</td></tr><tr><td>Segmento</td><td>5 — Órgãos governamentais (IPVA, multas e taxas)</td></tr><tr><td>Valor</td><td>R$ 987,65</td></tr><tr><td>Código do órgão/empresa</td><td>0123</td></tr><tr><td>Código de barras</td><td>85650000009876501232027001234567890123456789</td></tr></tbody></table>
+          <table id="tabela-campos"><tbody><tr><td>Tipo</td><td>Guia de arrecadação (órgão/concessionária)</td></tr><tr><td>Segmento</td><td>5, Órgãos governamentais (IPVA, multas e taxas)</td></tr><tr><td>Valor</td><td>R$ 987,65</td></tr><tr><td>Código do órgão/empresa</td><td>0123</td></tr><tr><td>Código de barras</td><td>85650000009876501232027001234567890123456789</td></tr></tbody></table>
         </div>
         <div>
           <h3>Sinais encontrados</h3>
-          <ul id="lista-achados" class="achados"><li class="ok"><strong>Todos os dígitos verificadores fecham</strong>Estrutura correta de guia de arrecadação. Ainda assim, confira quem recebe na tela do banco — dígito certo não garante recebedor certo.</li></ul>
+          <ul id="lista-achados" class="achados"><li class="ok"><strong>Todos os dígitos verificadores fecham</strong>Estrutura correta de guia de arrecadação. Ainda assim, confira quem recebe na tela do banco, dígito certo não garante recebedor certo.</li></ul>
         </div>
       </div>
       <h3>Antes de confirmar no banco</h3>
-      <ol id="lista-passos" class="passos"><li>Abra o aplicativo do seu banco e leia o código por lá (não pague por link recebido).</li><li>Na tela de confirmação, leia o nome e o CNPJ de quem vai receber o dinheiro.</li><li>Compare o valor e o vencimento com o documento oficial (site do Detran/SEFAZ ou da prefeitura).</li><li>Se qualquer dado divergir, cancele e gere a guia de novo no site oficial — nunca pelo link da mensagem.</li></ol>
+      <ol id="lista-passos" class="passos"><li>Abra o aplicativo do seu banco e leia o código por lá (não pague por link recebido).</li><li>Na tela de confirmação, leia o nome e o CNPJ de quem vai receber o dinheiro.</li><li>Compare o valor e o vencimento com o documento oficial (site do Detran/SEFAZ ou da prefeitura).</li><li>Se qualquer dado divergir, cancele e gere a guia de novo no site oficial, nunca pelo link da mensagem.</li></ol>
     </div>
   </section>
 
@@ -94,7 +94,7 @@
     <article>
       <h2>Por que dígito certo não basta</h2>
       <p>Todo boleto e toda guia têm dígitos de conferência. Eles provam que o código foi
-      bem montado — não provam que o dinheiro vai para o órgão certo. O golpe de IPVA/IPTU
+      bem montado, não provam que o dinheiro vai para o órgão certo. O golpe de IPVA/IPTU
       falso gera uma guia visualmente perfeita, com dígito válido, mas com o recebedor
       trocado. O que denuncia é <strong>quem recebe</strong>: nome, CNPJ e chave Pix.</p>
     </article>

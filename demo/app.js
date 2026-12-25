@@ -21,7 +21,7 @@ function fechar(r){
   if(!r.valido)risco=Math.max(risco,85);
   r.risco=risco;
   if(!r.valido||risco>=60||r.achados.some(function(a){return a.nivel==="perigo"&&a.peso>=40;})){r.veredito="nao_pague";r.carimbo="Não pague";r.classe="perigo";
-    r.resumo="Não pague este código. Algo aqui não fecha — confira direto no site ou no aplicativo oficial do órgão (IPVA/IPTU) antes de qualquer pagamento.";}
+    r.resumo="Não pague este código. Algo aqui não fecha, confira direto no site ou no aplicativo oficial do órgão (IPVA/IPTU) antes de qualquer pagamento.";}
   else if(risco>=25){r.veredito="atencao";r.carimbo="Atenção";r.classe="atencao";
     r.resumo="O código é bem-formado, mas tem sinais de alerta. Antes de pagar, confira o nome de quem recebe na tela de confirmação do seu banco.";}
   else{r.veredito="pode_conferir";r.carimbo="Confira e pague";r.classe="ok";
@@ -40,10 +40,10 @@ function analisarBoleto(digitos){
   const fator=Number(barras.slice(5,9)),centavos=Number(barras.slice(9,19));
   const achados=[];let blocosOk=true;
   [["1º bloco",linha.slice(0,9),linha[9]],["2º bloco",linha.slice(10,20),linha[20]],["3º bloco",linha.slice(21,31),linha[31]]].forEach(function(b){
-    if(mod10(b[1])!==Number(b[2])){blocosOk=false;achados.push(achado("dv_bloco","perigo","O dígito de conferência do "+b[0]+" não fecha","Alguém alterou ou digitou errado um número deste bloco. Boleto legítimo nunca tem esse erro — não pague e peça a guia de novo no canal oficial.",45));}});
+    if(mod10(b[1])!==Number(b[2])){blocosOk=false;achados.push(achado("dv_bloco","perigo","O dígito de conferência do "+b[0]+" não fecha","Alguém alterou ou digitou errado um número deste bloco. Boleto legítimo nunca tem esse erro, não pague e peça a guia de novo no canal oficial.",45));}});
   const geralOk=mod11Boleto(barras.slice(0,4)+barras.slice(5,44))===dvGeral;
   if(!geralOk)achados.push(achado("dv_geral","perigo","O dígito verificador geral não fecha","O código foi adulterado ou montado errado. Não pague.",50));
-  if(blocosOk&&geralOk)achados.push(achado("dv_ok","ok","Todos os dígitos verificadores fecham","Isso prova que o código foi bem montado — mas NÃO prova que o dinheiro vai para o órgão certo. Golpista também monta código com dígito certo; o que denuncia o golpe é o nome de quem recebe.",0));
+  if(blocosOk&&geralOk)achados.push(achado("dv_ok","ok","Todos os dígitos verificadores fecham","Isso prova que o código foi bem montado, mas NÃO prova que o dinheiro vai para o órgão certo. Golpista também monta código com dígito certo; o que denuncia o golpe é o nome de quem recebe.",0));
   if(moeda!=="9")achados.push(achado("moeda","perigo","Moeda diferente de real","O código de moeda é "+moeda+" (o real é 9). Boleto brasileiro legítimo usa 9.",40));
   const nomeBanco=BANCOS[banco];
   if(!nomeBanco)achados.push(achado("banco_desconhecido","atencao","Banco emissor "+banco+" fora da lista conhecida","Pode ser banco pequeno legítimo, mas para IPVA/IPTU o esperado é banco conhecido ou arrecadação do órgão. Confira o recebedor com atenção redobrada.",20));
@@ -54,10 +54,10 @@ function analisarBoleto(digitos){
     const hoje=Date.now();
     const base=(novo!==null&&Math.abs(novo-hoje)<=Math.abs(antigo-hoje))?novo:antigo;
     vencimento=new Date(base).toLocaleDateString("pt-BR",{timeZone:"UTC"});
-    if(base<hoje-180*86400000)achados.push(achado("vencido_antigo","atencao","Vencimento muito antigo","O vencimento é "+vencimento+". Guia de tributo do ano não vence há tanto tempo — pode ser código reaproveitado.",15));}
+    if(base<hoje-180*86400000)achados.push(achado("vencido_antigo","atencao","Vencimento muito antigo","O vencimento é "+vencimento+". Guia de tributo do ano não vence há tanto tempo, pode ser código reaproveitado.",15));}
   return fechar({tipo:"Boleto bancário",valido:blocosOk&&geralOk&&moeda==="9",achados:achados,
     valorCentavos:centavos,
-    campos:[["Banco emissor",banco+" — "+(nomeBanco||"não identificado")],["Moeda",moeda==="9"?"Real (9)":moeda],
+    campos:[["Banco emissor",banco+", "+(nomeBanco||"não identificado")],["Moeda",moeda==="9"?"Real (9)":moeda],
       ["Vencimento",vencimento+" (fator "+fator+")"],["Valor",reais(centavos)],
       ["Código de barras",barras],["Linha digitável",linha]]});
 }
@@ -76,15 +76,15 @@ function analisarArrecadacao(digitos){
   const semDv=barras.slice(0,3)+barras.slice(4,44);
   const geralOk=(usaMod10?mod10(semDv):mod11Arrec(semDv))===dvGeral;
   if(!geralOk)achados.push(achado("dv_geral","perigo","O dígito verificador geral não fecha","O código foi adulterado ou montado errado. Não pague.",50));
-  if(blocosOk&&geralOk)achados.push(achado("dv_ok","ok","Todos os dígitos verificadores fecham","Estrutura correta de guia de arrecadação. Ainda assim, confira quem recebe na tela do banco — dígito certo não garante recebedor certo.",0));
+  if(blocosOk&&geralOk)achados.push(achado("dv_ok","ok","Todos os dígitos verificadores fecham","Estrutura correta de guia de arrecadação. Ainda assim, confira quem recebe na tela do banco, dígito certo não garante recebedor certo.",0));
   if(!["6","7","8","9"].includes(tipoValor))achados.push(achado("tipo_valor","perigo","Tipo de valor inválido","O identificador de valor é "+tipoValor+"; o válido é 6, 7, 8 ou 9.",40));
-  if(tipoValor==="7"||tipoValor==="9")achados.push(achado("valor_referencia","atencao","Valor de referência (não é o valor final)","Neste tipo de guia o número no código não é o valor a pagar — confira o valor na tela do banco com o documento oficial.",15));
+  if(tipoValor==="7"||tipoValor==="9")achados.push(achado("valor_referencia","atencao","Valor de referência (não é o valor final)","Neste tipo de guia o número no código não é o valor a pagar, confira o valor na tela do banco com o documento oficial.",15));
   if(centavos===0)achados.push(achado("valor_aberto","atencao","Valor zerado no código","Guia de IPVA/IPTU traz o valor fechado. Valor zerado é sinal de alerta.",30));
   if(!SEGMENTOS[segmento])achados.push(achado("segmento","perigo","Segmento de arrecadação desconhecido","O segmento "+segmento+" não existe na tabela oficial.",40));
   return fechar({tipo:"Guia de arrecadação",valido:blocosOk&&geralOk&&!!SEGMENTOS[segmento]&&["6","7","8","9"].includes(tipoValor),
     achados:achados,valorCentavos:centavos,segmento:segmento,
     campos:[["Tipo","Guia de arrecadação (órgão/concessionária)"],
-      ["Segmento",segmento+" — "+(SEGMENTOS[segmento]||"desconhecido")],
+      ["Segmento",segmento+", "+(SEGMENTOS[segmento]||"desconhecido")],
       ["Valor",reais(centavos)],["Código do órgão/empresa",empresa],["Código de barras",barras]]});
 }
 
@@ -134,7 +134,7 @@ function analisarPix(texto,tributo){
     achados:[achado("formato","perigo","Este texto não é um Pix copia e cola válido","A estrutura do código está quebrada (ou há campo repetido, truque para o banco ler um recebedor e você ver outro). Não pague; gere o código de novo no canal oficial do órgão.",60)]});
   const achados=[];
   const crcOk=texto.slice(-8,-4)==="6304"&&texto.slice(-4).toUpperCase()===crc16(texto.slice(0,-4));
-  if(!crcOk)achados.push(achado("crc","perigo","O código de conferência (CRC) não fecha","Alguém alterou o código depois que ele foi gerado — é exatamente o que acontece quando trocam a chave Pix de uma guia verdadeira. Não pague.",55));
+  if(!crcOk)achados.push(achado("crc","perigo","O código de conferência (CRC) não fecha","Alguém alterou o código depois que ele foi gerado, é exatamente o que acontece quando trocam a chave Pix de uma guia verdadeira. Não pague.",55));
   let obrigatoriosOk=true;
   if(campos["00"]!=="01"){obrigatoriosOk=false;achados.push(achadoObrigatorio("formato (00)","O campo 00 deveria ser '01'."));}
   const conta=campos["26"]?lerTlv(campos["26"]):null;
@@ -158,14 +158,14 @@ function analisarPix(texto,tributo){
   const classe=chave?classificarChave(chave):["ausente",false];
   const tipoChave=classe[0],docOk=classe[1];
   if(urlDinamica&&!chave){const motivoHostil=urlDinamicaHostil(urlDinamica);
-    if(motivoHostil)achados.push(achado("dinamico_hostil","perigo","Endereço do Pix dinâmico é hostil","Não pague: "+motivoHostil+". Cobrança dinâmica legítima mora num domínio https do recebedor ou do banco dele — endereço assim é montado para o recebedor real só aparecer depois.",45));}
+    if(motivoHostil)achados.push(achado("dinamico_hostil","perigo","Endereço do Pix dinâmico é hostil","Não pague: "+motivoHostil+". Cobrança dinâmica legítima mora num domínio https do recebedor ou do banco dele, endereço assim é montado para o recebedor real só aparecer depois.",45));}
   if(urlDinamica&&!chave)achados.push(achado("dinamico","atencao","Pix dinâmico (cobrança via endereço externo)","O recebedor só aparece depois que o banco consulta o endereço do código. Confira nome e CNPJ na tela de confirmação antes de concluir.",15));
   if(chave&&tipoChave==="desconhecida")achados.push(achado("chave_estranha","perigo","Chave Pix em formato estranho","A chave não é CPF, CNPJ, e-mail, telefone nem chave aleatória válida.",40));
-  if(chave&&(tipoChave==="CPF"||tipoChave==="CNPJ")&&!docOk)achados.push(achado("documento_invalido","perigo","O "+tipoChave+" da chave não é válido","Os dígitos de conferência do documento não fecham — chave montada à mão.",45));
+  if(chave&&(tipoChave==="CPF"||tipoChave==="CNPJ")&&!docOk)achados.push(achado("documento_invalido","perigo","O "+tipoChave+" da chave não é válido","Os dígitos de conferência do documento não fecham, chave montada à mão.",45));
   if(tributo==="ipva"||tributo==="iptu"){
     if(tipoChave==="CPF")achados.push(achado("cpf_tributo","perigo","Tributo cobrado em chave CPF de pessoa física",tributo.toUpperCase()+" é pago ao Estado/prefeitura, nunca a uma pessoa. Chave CPF aqui é golpe quase certo.",55));
-    else if(tipoChave==="e-mail"||tipoChave==="telefone")achados.push(achado("chave_pessoal_tributo","perigo","Tributo cobrado em chave "+tipoChave+" pessoal",tributo.toUpperCase()+" é pago ao Estado/prefeitura, nunca a uma pessoa. Chave "+tipoChave+" aqui é golpe quase certo, mesmo com nome de órgão escrito no código — o nome é texto livre de quem montou o Pix.",55));
-    else if(tipoChave==="CNPJ"&&docOk)achados.push(achado("cnpj_tributo_conferir","atencao","Confira se o CNPJ da chave é mesmo o do órgão","O nome do recebedor é texto livre de quem gerou o código e não prova nada. Na tela de confirmação do banco, o CNPJ tem que ser o do órgão que cobra o "+tributo.toUpperCase()+" — qualquer outro CNPJ é golpe com nome forjado.",15));
+    else if(tipoChave==="e-mail"||tipoChave==="telefone")achados.push(achado("chave_pessoal_tributo","perigo","Tributo cobrado em chave "+tipoChave+" pessoal",tributo.toUpperCase()+" é pago ao Estado/prefeitura, nunca a uma pessoa. Chave "+tipoChave+" aqui é golpe quase certo, mesmo com nome de órgão escrito no código, o nome é texto livre de quem montou o Pix.",55));
+    else if(tipoChave==="CNPJ"&&docOk)achados.push(achado("cnpj_tributo_conferir","atencao","Confira se o CNPJ da chave é mesmo o do órgão","O nome do recebedor é texto livre de quem gerou o código e não prova nada. Na tela de confirmação do banco, o CNPJ tem que ser o do órgão que cobra o "+tributo.toUpperCase()+", qualquer outro CNPJ é golpe com nome forjado.",15));
     else if(tipoChave==="aleatória (EVP)")achados.push(achado("evp_tributo","atencao","Chave aleatória para tributo","Órgãos públicos costumam cobrar com chave CNPJ identificável. Confira o recebedor na tela do banco: tem que ser o órgão.",25));
     const nomeNorm=semAcento(nome).toUpperCase();
     if(nome&&!TERMOS_ORGAO.some(function(t){return nomeNorm.includes(t);}))
@@ -179,7 +179,7 @@ function analisarPix(texto,tributo){
   }
   else achados.push(achado("sem_valor","atencao","Código sem valor fechado","Você digita quanto paga. Guia de tributo traz o valor fechado.",20));
   const estrutural=crcOk&&obrigatoriosOk&&valorOk;
-  if(estrutural)achados.push(achado("crc_ok","ok","CRC e estrutura do Pix fecham","O código não foi alterado depois de gerado. Isso não garante que a chave é do órgão — confira o recebedor abaixo.",0));
+  if(estrutural)achados.push(achado("crc_ok","ok","CRC e estrutura do Pix fecham","O código não foi alterado depois de gerado. Isso não garante que a chave é do órgão, confira o recebedor abaixo.",0));
   const chaveExibicao=tipoChave==="CNPJ"?chave.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,"$1.$2.$3/$4-$5"):(chave||urlDinamica);
   return fechar({tipo:"Pix copia e cola",valido:estrutural,
     achados:achados,valorCentavos:valorCentavos,
@@ -224,7 +224,7 @@ function verificar(codigo,tributo,valorEsperadoTxt){
       resultado=analisarArrecadacao(digitos);
     else if(digitos===limpo)
       resultado=fechar({tipo:"Código não reconhecido",valido:false,campos:[],
-        achados:[achado("tamanho","perigo","Código com "+digitos.length+" números — tamanho não reconhecido","Linha digitável de boleto tem 47 números; guia de órgão (IPVA/IPTU) tem 48; código de barras tem 44. Confira se copiou o código inteiro.",60)]});
+        achados:[achado("tamanho","perigo","Código com "+digitos.length+" números, tamanho não reconhecido","Linha digitável de boleto tem 47 números; guia de órgão (IPVA/IPTU) tem 48; código de barras tem 44. Confira se copiou o código inteiro.",60)]});
     else
       resultado=fechar({tipo:"Código não reconhecido",valido:false,campos:[],
         achados:[achado("formato","perigo","Formato não reconhecido","Isto não parece linha digitável nem Pix copia e cola. Não pague por este texto.",60)]});
@@ -287,7 +287,7 @@ function mostrar(resultado){
   ["Abra o aplicativo do seu banco e leia o código por lá (não pague por link recebido).",
    "Na tela de confirmação, leia o nome e o CNPJ de quem vai receber o dinheiro.",
    "Compare o valor e o vencimento com o documento oficial (site do Detran/SEFAZ ou da prefeitura).",
-   "Se qualquer dado divergir, cancele e gere a guia de novo no site oficial — nunca pelo link da mensagem."
+   "Se qualquer dado divergir, cancele e gere a guia de novo no site oficial, nunca pelo link da mensagem."
   ].forEach(function(p){const li=document.createElement("li");li.textContent=p;passos.appendChild(li);});
   contadores.total+=1;
   if(resultado.veredito==="atencao")contadores.alertas+=1;
