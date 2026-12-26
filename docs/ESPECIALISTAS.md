@@ -65,3 +65,27 @@ Evidência: baselines 1440/768/390 olhadas, folha de contato do grupo (desktop+m
 
 - ESP-18 Documentação e DX: PASSA nesta passada. Criado `llms.txt` na raiz com título, resumo coerente com o README e links só para arquivos existentes, conferidos um a um. Índice Diátaxis em `docs/DOCUMENTACAO.md` separando tutorial, guia de tarefa, referência e explicação sobre os documentos que existem, com modo ausente registrado quando for o caso, sem conteúdo inventado.
 - ESP-19 Release e supply chain: PASSA nesta passada no recorte conferido. `SECURITY.md` ganhou tabela de versões suportadas verdadeira para a versão real do repo (1.0.0), preservado o canal de reporte já existente. CHANGELOG conferido contra essa versão. Sem docs/RELEASE.md próprio até esta data: lacuna registrada, nenhum guia inventado.
+
+## ESP-15 a ESP-21 (2026-12-26)
+
+- ESP-15 N/A: a demonstração em `demo/index.html` é campo de conferência
+  e veredito em texto; nenhuma imagem raster de conteúdo é exibida, e
+  `srcset` sem imagem seria declaração vazia.
+- ESP-16 PASSA: título único e direto da demonstração, conferir antes de
+  pagar. Vista web única; a API não serve página e não troca de tela.
+- ESP-17 PASSA: varredura executada. Os `except: pass` encontrados vivem
+  em testes, onde a exceção é o comportamento esperado e a ausência dela
+  reprova o teste, incluindo a recusa de subir sem chave em produção. No
+  produto, boleto inválido e configuração errada geram erro nomeado.
+- ESP-18 PASSA, completado nesta passada: ambiente, chave de API,
+  limites e documentação já estavam no `.env.example`; entraram as
+  variáveis opcionais de ferramenta de QA, sem valor real algum.
+- ESP-19 PASSA, já presente e lido: `dependency-review.yml` em pull
+  request, action fixada por SHA completo no padrão do `actions.lock` e
+  `fail-on-severity: high`.
+- ESP-20 PASSA: `docs/SLO.md` chama pessoa para a demonstração fora do ar
+  na hora da conferência e para veredito que aceita boleto adulterado,
+  separando recusa correta e limite de chamadas, que são proteção agindo.
+- ESP-21 N/A: conferir dígito verificador, banco emissor e sinais de
+  adulteração é regra determinística sobre a linha digitável. Sem treino
+  e sem serviço de modelo, esquema de treino não se aplica.
