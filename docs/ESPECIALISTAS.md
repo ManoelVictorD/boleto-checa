@@ -89,3 +89,9 @@ Evidência: baselines 1440/768/390 olhadas, folha de contato do grupo (desktop+m
 - ESP-21 N/A: conferir dígito verificador, banco emissor e sinais de
   adulteração é regra determinística sobre a linha digitável. Sem treino
   e sem serviço de modelo, esquema de treino não se aplica.
+- Correção pós-cético (2026-12-26, mesma passada): a verificação
+  independente achou duas capturas vazias ao limpar rotas no
+  `scripts/qa-visual.mjs`. Cada uma agora registra o aviso no stderr
+  do script, sem mudar o que reprova, e a varredura refeita não
+  deixou captura vazia sem registro nem justificativa neste
+  repositório, fora os `except: pass` de teste já nomeados acima.
